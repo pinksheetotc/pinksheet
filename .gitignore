@@ -1,0 +1,38 @@
+node_modules
+.env
+.env.*
+!.env.example
+*.log
+dist
+contracts/out
+contracts/cache
+research_notes
+contracts/broadcast
+contracts/test/vectors.json.bak
+docs
+CLAUDE.md
+AGENTS.md
+# Notes, research and handoff docs stay local. Only the root README is published.
+*.md
+!/README.md
+
+# Design-reference capture and delivery packaging from the website handoff
+web/reference/
+web/DELIVERY-MANIFEST.json
+web/tools/package-delivery.mjs
+
+# Addresses of a private test chain (scripts/fork-up.ps1); the real ones are deployments/4663.json
+deployments/local.json
+
+# Local-only private-to-public history rewriting utility
+scripts/sync-public.py
+
+# Figures the mark service refreshed itself (see MARKET_DATA_REFRESH)
+config/market-data.live.json
+
+# Repo sync and mirroring scripts are operator tooling: never committed, in any repo.
+scripts/sync-push.*
+sync-push*
+sync-public*
+*sync-push*
+*sync-public*
