@@ -132,17 +132,17 @@ def main() -> None:
     run("git", "fast-import", "--force", input_data=rewrite_export(exported))
     public_commit = run("git", "rev-parse", f"refs/heads/{PUBLIC_BRANCH}").decode().strip()
 
-    run(
-        "git",
-        "fetch",
-        "--no-tags",
-        PUBLIC_REMOTE,
-        "+refs/heads/main:refs/remotes/public-origin/main",
-    )
+    remote_main = run("git", "ls-remote", "--heads", PUBLIC_REMOTE, "refs/heads/main").decode().strip()
+    remote_tip = remote_main.split()[0] if remote_main else None
+    if remote_tip:
+        run(
+            "git",
+            "fetch",
+            "--no-tags",
+            PUBLIC_REMOTE,
+            "+refs/heads/main:refs/remotes/public-origin/main",
+        )
     commits = run("git", "rev-list", "--reverse", "--first-parent", PUBLIC_BRANCH).decode().splitlines()
-    remote_tip = run(
-        "git", "rev-parse", "--verify", "refs/remotes/public-origin/main"
-    ).decode().strip()
     next_index = commits.index(remote_tip) + 1 if remote_tip in commits else 0
     batch_size = PUSH_BATCH_SIZE
     while next_index < len(commits):
@@ -153,16 +153,16 @@ def main() -> None:
         except SystemExit:
             # Retry oversized requests with smaller batches. Refresh the remote
             # tip first because a timed-out HTTP response may follow a completed push.
-            run(
-                "git",
-                "fetch",
-                "--no-tags",
-                PUBLIC_REMOTE,
-                "+refs/heads/main:refs/remotes/public-origin/main",
-            )
-            remote_tip = run(
-                "git", "rev-parse", "--verify", "refs/remotes/public-origin/main"
-            ).decode().strip()
+            remote_main = run("git", "ls-remote", "--heads", PUBLIC_REMOTE, "refs/heads/main").decode().strip()
+            remote_tip = remote_main.split()[0] if remote_main else None
+            if remote_tip:
+                run(
+                    "git",
+                    "fetch",
+                    "--no-tags",
+                    PUBLIC_REMOTE,
+                    "+refs/heads/main:refs/remotes/public-origin/main",
+                )
             if remote_tip in commits:
                 next_index = commits.index(remote_tip) + 1
             if batch_size == 1:
