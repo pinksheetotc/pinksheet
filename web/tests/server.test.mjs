@@ -6,7 +6,7 @@ import path from 'node:path';
 import { createServer } from '../server.mjs';
 
 async function start(opts) {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'plankton-web-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'pinksheetsotc-web-'));
   await fs.mkdir(path.join(root, 'assets'));
   await fs.writeFile(path.join(root, 'index.html'), '<!doctype html><title>app</title>');
   await fs.writeFile(path.join(root, 'assets', 'app-abc123.js'), 'console.log(1)');
@@ -22,7 +22,7 @@ async function start(opts) {
   const server = createServer({ root, apiOrigin: 'https://api.example/', proxyToken: 't'.repeat(40), trustProxy: true, fetch });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  return { base, calls, close: () => new Promise((r) => server.close(r)) };
+  return { base, calls, root, close: () => new Promise((r) => server.close(r)) };
 }
 
 test('/api calls are made by the server, with only safe headers and the visitor named for the rate limit', async () => {
@@ -65,3 +65,19 @@ test('an unreachable API is a 502 JSON error the site can show; oversized bodies
   }
 });
 
+
+test('clean page routes and .html URLs serve the same static pages', async () => {
+  const s = await start();
+  try {
+    for (const [route, title] of [['/perp', 'perp'], ['/perp.html', 'perp'], ['/whitepaper', 'whitepaper'], ['/roadmap.html', 'roadmap'], ['/admin', 'admin']]) {
+      // The default fixture only contains index.html; missing pages return 404 until created below.
+      const filename = route.replace(/^\//, '').replace(/\.html$/, '') + '.html';
+      await fs.writeFile(path.join(s.root, filename), `<title>${title}</title>`);
+      const response = await fetch(`${s.base}${route}`);
+      assert.equal(response.status, 200, route);
+      assert.match(await response.text(), new RegExp(`<title>${title}</title>`), route);
+    }
+  } finally {
+    await s.close();
+  }
+});

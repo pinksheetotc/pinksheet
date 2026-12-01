@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f5f3">
+  <title>Operations · PinkSheetsOTC</title><link rel="icon" href="/assets/mark.webp"><link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+  <main class="admin-shell">
+    <header class="topbar"><a class="brand" href="/">PinkSheets<span>OTC</span></a><div class="top-actions"><a href="/dashboard">Market Watch ↗</a><button id="logout" class="button secondary" hidden>Log out</button></div></header>
+    <section id="login-panel" class="login-panel">
+      <p class="eyebrow">PRIVATE OPERATIONS</p><h1>Admin access</h1><p class="muted">Sign in to view live platform, market, Counter, publisher, and keeper status.</p>
+      <form id="login-form"><label for="password">Admin password</label><input id="password" name="password" type="password" autocomplete="current-password" minlength="16" required><button class="button primary" type="submit">Sign in</button></form>
+      <p class="hint">Access is read-only. Set <code>ADMIN_PASSWORD</code> in the backend environment to enable this page.</p>
+    </section>
+    <section id="overview" hidden>
+      <div class="page-heading"><div><p class="eyebrow">OPERATIONS</p><h1>Platform overview</h1><p class="muted" id="updated-at">Waiting for data…</p></div><button id="refresh" class="button primary">Refresh data</button></div>
+      <div class="stats-grid">
+        <article class="stat"><span>Counter NAV</span><strong id="nav">—</strong><small>USDC · on-chain</small></article>
+        <article class="stat"><span>Markets open</span><strong id="market-count">—</strong><small id="market-total">Configured markets</small></article>
+        <article class="stat"><span>Open positions</span><strong id="positions">—</strong><small>Indexed active positions</small></article>
+        <article class="stat"><span>Trades indexed</span><strong id="trades">—</strong><small>Lifetime indexed fills</small></article>
+        <article class="stat"><span>Open orders</span><strong id="orders">—</strong><small>Waiting on keeper</small></article>
+        <article class="stat"><span>Free Counter cash</span><strong id="free-cash">—</strong><small>USDC · on-chain</small></article>
+      </div>
+      <div class="columns"><section class="panel"><div class="panel-head"><div><p class="eyebrow">SERVICE STATUS</p><h2>Health and gas</h2></div></div><div id="health-cards" class="health-grid"></div></section>
+      <section class="panel"><div class="panel-head"><div><p class="eyebrow">ELYSIUM · 99901</p><h2>Market status</h2></div></div><div class="table-wrap"><table><thead><tr><th>Symbol</th><th>Listing</th><th>Mark</th><th>New positions</th></tr></thead><tbody id="markets"></tbody></table></div></section></div>
+    </section>
+  </main>
+  <dialog id="notice" aria-labelledby="notice-title"><div class="notice-body"><p class="eyebrow" id="notice-kind">STATUS</p><h2 id="notice-title">Message</h2><p id="notice-message"></p><button id="notice-close" class="button primary" type="button">Got it</button></div></dialog>
+  <script type="module" src="/admin.js"></script>
+</body></html>

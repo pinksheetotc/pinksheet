@@ -22,19 +22,19 @@ document.addEventListener("keydown", (event) => {
 
 const stages = [
   [
-    "V1 · AT LAUNCH",
-    "Start where a price already trades.",
-    "V1 starts with micro-cap stocks already tokenized on-chain. Each fee adds to the treasury that will fund V2.",
+    "V1 · LIVE",
+    "Trade equity-reference perpetuals on Elysium.",
+    "The dashboard supports wallet trading, USDC settlement, Counter liquidity, and marks from supported reference data.",
   ],
   [
-    "V2 · BUILDING NEXT",
-    "Give the pool a price and a limit.",
-    "Verify feed coverage, check the eligible names, and test the USDC pool against skew, funding, session gaps and corporate actions.",
+    "ONGOING",
+    "Keep improving the trading experience.",
+    "Regular dashboard and terminal updates will refine market research, order flows, charts, and Counter activity.",
   ],
   [
-    "V2 · AFTER TESTNET",
-    "Size the first allocations.",
-    "Replay the proposed launch list against historical data. The plan targets 10–20 eligible names, starting small and scaling only if the book meets its risk criteria.",
+    "NEXT TWO MONTHS",
+    "Expand carefully and improve performance.",
+    "We plan to tune backend performance and publish additional markets after reviewing their source data and risk limits.",
   ],
 ];
 document.querySelectorAll("[data-stage]").forEach((button) =>

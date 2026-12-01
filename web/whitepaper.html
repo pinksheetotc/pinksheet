@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f5f3"><title>Whitepaper · PinkSheetsOTC</title>
+  <link rel="icon" href="/assets/mark.webp"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/theme.css">
+  <style>
+    body{background:#f7f5f3;color:#251e24}.paper{max-width:900px;margin:0 auto;padding:32px 22px 80px}.paper nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:50px}.paper nav a,.paper a{color:#9c286f}.paper h1{font-size:clamp(42px,8vw,74px);line-height:.98;letter-spacing:-.06em;margin:20px 0}.paper h2{margin:40px 0 12px;font-size:25px}.paper p,.paper li{font-size:16px;line-height:1.75;color:#514750}.paper .lede{font-size:21px;max-width:760px}.paper .note{padding:16px 18px;background:#f0e6ed;border-left:3px solid #bd4b91;border-radius:8px}.paper footer{border-top:1px solid #ddd2da;margin-top:50px;padding-top:20px;color:#746a72}
+  </style>
+</head>
+<body><main class="paper">
+  <nav><a href="/" aria-label="PinkSheetsOTC home">PinkSheets<span>OTC</span></a><a href="/dashboard">Market Watch ↗</a></nav>
+  <p>PROTOCOL OVERVIEW · DECEMBER 2026</p><h1>PinkSheetsOTC</h1>
+  <p class="lede">A market and trading interface for perpetual contracts referencing selected small-cap and micro-cap equities. Trades settle in USDC on Elysium; the underlying shares are not delivered.</p>
+  <p class="note">This document describes the current V1 design. Perpetuals are leveraged, synthetic instruments and can lose all posted margin. This is not investment, legal, tax, or financial advice.</p>
+  <h2>1. Product</h2><p>PinkSheetsOTC lists selected equity-reference markets. A trader takes a long or short position through a signed quote, while a trader wallet submits the transaction to the Elysium contracts. The contracts enforce market limits, margin, fees, and settlement rules. USDC is collateral and settlement currency; users provide HYPE for gas.</p>
+  <h2>2. Market data and marks</h2><p>Robinhood Chain is a read-only source for stock-token identity and reference prices. It is not the execution chain. The mark service combines available Robinhood quotes, Chainlink observations where configured, trading-session rules, and signer quorum. The publisher writes eligible marks to the Elysium oracle. If data is stale or sources disagree, the system can restrict new positions while preserving exits under the contract's rules.</p>
+  <h2>3. Trading and risk controls</h2><p>Each market uses configured limits for leverage, position size, open interest, spread, fees, and maintenance margin. The API builds quotes from current on-chain configuration and oracle state. The exchange verifies signed quotes and applies the same limits on-chain. Keeper automation monitors conditional orders, liquidations, and settlement tasks. It supplements contract enforcement; it does not replace it.</p>
+  <h2>4. Counter liquidity</h2><p>The Counter is the on-chain USDC vault that backs the trading book. Its net asset value (NAV) is read from the vault contract. Market capacity scales with NAV and configured per-market caps. The reference notional used by pricing is a scaling parameter; it is not a required deposit or a maximum LP contribution. Deposits and withdrawals follow the vault's on-chain request and settlement rules.</p>
+  <h2>5. Governance and operations</h2><p>Administrative contract roles can configure markets and manage upgrades under the deployed contracts' controls. The backend runs separate API, mark, signer, keeper, and indexer roles. The public dashboard reports market information; the private operations page is password gated and read-only.</p>
+  <h2>6. Current scope</h2><p>V1 focuses on the deployed Elysium markets, wallet trading, Counter liquidity, market data, and operational reliability. Additional markets and interface improvements are planned and remain subject to data quality, risk checks, liquidity, and engineering readiness.</p>
+  <h2 id="risks">7. Risks</h2><ul><li>Perpetuals use leverage and can be liquidated; losses can reach the posted margin.</li><li>Equity-reference prices may be delayed, stale, unavailable, or differ from other venues.</li><li>Smart contracts, signers, RPC providers, database services, and keeper automation can fail or be attacked.</li><li>Low liquidity, market halts, extended hours, and weekend conditions can change spreads, capacity, and exit prices.</li><li>USDC, HYPE, Elysium, and any bridge or wallet infrastructure carry their own operational and technical risks.</li></ul>
+  <footer>PinkSheetsOTC · Elysium · <a href="/roadmap">Roadmap</a> · <a href="https://t.me/pinksheetsotc">Telegram</a> · <a href="https://x.com/pinksheetsotc">X</a> · <a href="https://github.com/pinksheetotc">GitHub</a></footer>
+</main></body></html>

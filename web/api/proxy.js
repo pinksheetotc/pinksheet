@@ -1,4 +1,4 @@
-// Vercel function: every /api/* call from the site reaches the PlanktonOTC API through here (see vercel.json), so the
+// Vercel function: every /api/* call from the site reaches the PinkSheetsOTC API through here (see vercel.json), so the
 // browser never calls the API directly. Settings: API_ORIGIN (the API's address) and WEB_PROXY_TOKEN (shared with the API).
 import { DEFAULT_API_ORIGIN, forward } from '../proxy-core.mjs';
 

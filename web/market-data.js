@@ -1,5 +1,5 @@
 // The market sheet, from the backend. This module used to hold eight fixture issuers with generated prices; it now loads the
-// real markets from the PlanktonOTC API (through /api, see server.mjs) before any page script runs, and the pages that
+// real markets from the PinkSheetsOTC API (through /api, see server.mjs) before any page script runs, and the pages that
 // import `markets` keep working unchanged. `markets` is updated in place as the API is polled, and `live.subscribe` says when.
 import { CHAIN_NAME, actions, explorerAddress, explorerTx, friendlyError, isUserRejection, live, lp, protectionProblem, units, wallet } from "/live/pink.js";
 

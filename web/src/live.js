@@ -7,7 +7,7 @@ import { companyName, marketView, orderView, positionView, previewView, tradeVie
 import { big, e18Num, usdcNum } from './units.js';
 import * as wallet from './wallet.js';
 
-// The data layer of the site. Everything on screen comes from the PlanktonOTC API through here: markets and live marks,
+// The data layer of the site. Everything on screen comes from the PinkSheetsOTC API through here: markets and live marks,
 // the runner scanner, and, for a connected wallet, the account, open orders and fills. Pages read it synchronously
 // (`markets`, `book()`) and are told when it changes (`subscribe`). A failed poll keeps the last good data and flags `status`.
 

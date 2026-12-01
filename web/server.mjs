@@ -1,4 +1,4 @@
-// Production server for the trading site: serves the static pages and forwards /api/* to the PlanktonOTC API from the
+// Production server for the trading site: serves the static pages and forwards /api/* to the PinkSheetsOTC API from the
 // server, so the browser only ever talks to this one origin (no CORS, and the API's address is never in the page).
 //
 //   API_ORIGIN       where the API lives (default https://pinksheet-api.onrender.com)
@@ -31,7 +31,14 @@ const TYPES = {
 
 // The pages, and the only places files are served from: the site's own pages and scripts at the top level, /assets (images,
 // fonts, video, the landing chunks) and /live (the built wallet and data module). Source, tests and config are never served.
-const PAGES = { '/': 'index.html', '/dashboard': 'dashboard.html', '/dashboard/': 'dashboard.html' };
+const PAGES = {
+  '/': 'index.html',
+  '/dashboard': 'dashboard.html', '/dashboard/': 'dashboard.html',
+  '/perp': 'perp.html', '/perp/': 'perp.html',
+  '/whitepaper': 'whitepaper.html', '/whitepaper/': 'whitepaper.html',
+  '/roadmap': 'roadmap.html', '/roadmap/': 'roadmap.html',
+  '/admin': 'admin.html', '/admin/': 'admin.html',
+};
 const SERVABLE = /^(?:(?:assets|live)\/[\w.-]+|[\w-]+\.(?:css|js|html))$/;
 
 /** The visitor's address: from the proxy's x-forwarded-for when trusted, else the socket. */

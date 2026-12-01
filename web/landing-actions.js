@@ -6,15 +6,15 @@
     "Market Watch":desk,"Dashboard":desk,"Explore markets":desk,"View market sheet":desk,"Open dashboard":desk,
     "Market Sheet":desk,"Watchlist":desk+"?view=saved","Research desk":desk,"Explore all notes":"/#desk-notes",
     "View launch plan":"/#features","Explore the pool":"/#platform","See listing rules":"/#integration",
-    "Data sources":"/#context-engine","Market risks":"/#benefits","Eligible tier":"/#how-it-works",
+    "Data sources":"/whitepaper","Whitepaper":"/whitepaper","Market risks":"/whitepaper#risks","Roadmap":"/roadmap","Eligible tier":"/#how-it-works",
     "Price feed":"/#context-engine","Warning flags":"/#benefits","Price floor":"/#integration","Liquidity":"/#how-it-works",
     "Spread":"/#integration","PinkSheetsOTC market research preview.":desk
   };
   const shortcuts = {"All Markets":desk,"Five-day Movers":desk+"?view=movers","Watchlist":desk+"?view=saved","Price Sources":"/#context-engine","Listing Rules":"/#integration","House Pool":"/#platform"};
   const topics = {
     "stock-perps":["Launch markets","How a stock perp works","V1 perpetuals track micro-cap stocks that already trade as tokens. A long position gains when the tracked price rises. A short position gains when it falls.","A trader holds a contract. Shares, dividends and voting rights stay with the shareholder. Each trade pays a fee that adds to the treasury."],
-    "house-pool":["V2 · Building next","Inside the house book","V1 trading fees will fund one treasury-owned USDC pool. Each admitted OTC market receives a capped allocation. The pool takes the other side of each trade and carries the loss if it moves against the book.","Open-interest caps depend on dollar volume and available capital. The proposed loss stop switches the market to reduce-only at 70% of its allocation. That threshold is illustrative."],
-    "registry":["V2 · Building next","Reading the registry","Every day, the proposed registry will check tier, warning flags, price floor, liquidity, price history and spread. A name must pass all six.","One failed check blocks new positions. Three consecutive failures, a tier downgrade, a halt or Caveat Emptor trigger wind-down. Positions settle at the last valid index."]
+    "house-pool":["V1 · Live","Counter liquidity","The Counter is the on-chain USDC vault that provides liquidity to the trading book. NAV and per-market contract limits determine how much exposure the book can support.","LPs can deposit USDC and request withdrawals through the Counter. Vault accounting and settlement rules are enforced on Elysium."],
+    "registry":["Operations","Market data and listing rules","The backend refreshes reference data and market conditions, then publishes marks to Elysium through signer quorum. Stale or inconsistent data can block new positions.","Markets can be restricted when their listing conditions fail. The exchange and vault enforce trading and collateral rules on-chain; exits follow the contracts' risk controls."]
   };
   const slug = {"automating-customer-replies":"stock-perps","scaling-support-teams":"house-pool","tracking-chat-performance":"registry"};
   const identify = link => {
@@ -47,6 +47,32 @@
       if(plus){plus.dataset.shortcut=desk;plus.tabIndex=0;plus.setAttribute("role","link");plus.setAttribute("aria-label","Browse all issuers");}
     }
     for(const section of within('[data-framer-name="Section-Blogs"]')) section.id="desk-notes";
+  }
+  function updateFooterLinks() {
+    const heading = [...document.querySelectorAll('h6')].find((el) => el.textContent.trim() === 'Research desk' || el.textContent.trim() === 'Links');
+    if (heading) heading.textContent = 'Links';
+    const removeCredits = [...document.querySelectorAll('a[href="https://x.com/sandykoshti"]')];
+    removeCredits.forEach((link) => link.remove());
+    let group = heading?.parentElement;
+    while (group && !['linkedin.com', 'facebook.com', 'instagram.com', 'x.com'].every((host) => group.querySelector(`a[href="https://${host}"]`))) group = group.parentElement;
+    if (!group) return;
+    const social = [
+      ['https://linkedin.com', 'Telegram', 'https://t.me/pinksheetsotc'],
+      ['https://facebook.com', 'X', 'https://x.com/pinksheetsotc'],
+      ['https://instagram.com', 'GitHub', 'https://github.com/pinksheetotc'],
+    ];
+    for (const [oldHref, label, href] of social) {
+      const link = group.querySelector(`a[href="${oldHref}"]`);
+      if (!link) continue;
+      link.href = href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.setAttribute('aria-label', label);
+      const text = link.querySelector('p');
+      if (text) text.textContent = label;
+    }
+    const unusedSocial = group.querySelector('a[href="https://x.com"]');
+    unusedSocial?.parentElement?.remove();
   }
   function marketSearch(form) {
     const value=form.querySelector("textarea")?.value.trim() || "";
@@ -89,7 +115,7 @@
     }else location.assign(url.href);
   },true);
   document.addEventListener("DOMContentLoaded",()=>{
-    equip(document.body);showNote();
+    equip(document.body);updateFooterLinks();showNote();
     const root=document.querySelector("#main");
     if(root)new MutationObserver(records=>{for(const record of records) for(const node of record.addedNodes)equip(node);}).observe(root,{childList:true,subtree:true});
   });

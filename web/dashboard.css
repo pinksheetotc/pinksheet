@@ -402,6 +402,12 @@ td:last-child {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.desk-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
 .empty {
   text-align: center;
   padding: 36px;

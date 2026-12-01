@@ -4,7 +4,7 @@ Keep environment values in the file for the component that reads them:
 
 | File | Purpose | Secret values? |
 | --- | --- | --- |
-| Root `.env` | Next.js frontend; `NEXT_PUBLIC_API_URL` only | No |
+| `web/.env.local` | Public website build values such as Elysium RPC and the optional Privy app ID | No; `VITE_` values are published in browser assets |
 | `backend/.env` | Backend runtime, database, service keys and tokens | Yes; ignored by Git |
 | `contracts/.env` | Public owner, guardian, treasury and signer addresses; deployment parameters | No private keys |
 | `contracts/.deployer-key` | Local deployer private key and its address | Yes; ignored by Git |
@@ -35,6 +35,8 @@ The roles require these settings:
 The mark signer private keys must correspond to the addresses in `contracts/.env`. Their local backup copies are stored in the ignored `contracts/.signer-keys/` directory. Publisher and keeper wallets send Elysium transactions and each need HYPE for gas. Mark and quote signer keys only sign messages and do not need gas.
 
 `TRUST_PROXY=true` is only for a deployment behind a trusted proxy. Set `CORS_ORIGINS` to the deployed frontend origin. Telegram and VAPID values are optional.
+
+`ADMIN_PASSWORD` is optional. When set to a randomly generated password of at least 16 characters, it enables the read-only `/admin` dashboard. Set it only in the backend host's secret environment. The admin page is static under `web/`; admin authentication and stats are handled by the backend API. `KEEPER_SERVICE_URL` is supplied automatically when the keeper runs in the same `start:roles` process; set it to the keeper's private health URL only when the services are hosted separately.
 
 ## Contract deployment values
 

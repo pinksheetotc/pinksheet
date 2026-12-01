@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import pino from 'pino';
@@ -204,6 +204,71 @@ app.use('*', async (c, next) => {
 });
 
 app.get('/health', (c) => c.json({ ok: true, rung }));
+
+const ADMIN_SESSION_MS = 12 * 60 * 60 * 1_000;
+const adminSignature = (expires: string) => createHmac('sha256', env.ADMIN_PASSWORD ?? '').update(`pinksheets-admin:${expires}`).digest('hex');
+function validAdminToken(token: string | undefined): boolean {
+  if (!env.ADMIN_PASSWORD || !token) return false;
+  const [expires, signature, extra] = token.split('.');
+  if (!expires || !signature || extra || !/^\d{13}$/.test(expires) || Number(expires) <= Date.now()) return false;
+  const expected = adminSignature(expires);
+  const actualBytes = Buffer.from(signature);
+  const expectedBytes = Buffer.from(expected);
+  return actualBytes.length === expectedBytes.length && timingSafeEqual(actualBytes, expectedBytes);
+}
+
+app.post('/admin/session', async (c) => {
+  if (!env.ADMIN_PASSWORD) return json({ error: 'admin dashboard is not configured' }, 503);
+  const body = z.object({ password: z.string().max(512) }).safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return json({ error: 'enter the admin password' }, 400);
+  const supplied = createHash('sha256').update(body.data.password).digest();
+  const configured = createHash('sha256').update(env.ADMIN_PASSWORD).digest();
+  if (!timingSafeEqual(supplied, configured)) return json({ error: 'incorrect password' }, 401);
+  const expires = String(Date.now() + ADMIN_SESSION_MS);
+  return json({ token: `${expires}.${adminSignature(expires)}`, expiresAt: new Date(Number(expires)).toISOString() });
+});
+
+type AdminHealthBody = { ok?: boolean; publisher?: { ready?: boolean; address?: string | null; balanceWei?: string | null }; robinhoodAgeMs?: number; keeper?: string; balanceWei?: string | null; sent?: number };
+
+async function probeAdminService(url: string | undefined) {
+  if (!url) return { ok: false, configured: false, error: 'service URL is not configured' };
+  try {
+    const response = await fetch(`${url.replace(/\/$/, '')}/health`, { signal: AbortSignal.timeout(3_000) });
+    const body = await response.json().catch((): AdminHealthBody | null => null) as AdminHealthBody | null;
+    return { ok: response.ok && body?.ok === true, configured: true, body: response.ok ? body : null, error: response.ok ? null : `HTTP ${response.status}` };
+  } catch (err) {
+    return { ok: false, configured: true, error: (err as Error).message.split('\n')[0] };
+  }
+}
+
+app.get('/admin/overview', async (c) => {
+  if (!env.ADMIN_PASSWORD) return json({ error: 'admin dashboard is not configured' }, 503);
+  if (!validAdminToken(c.req.header('authorization')?.replace(/^Bearer\s+/i, ''))) return json({ error: 'admin session expired; log in again' }, 401);
+
+  const { client, dep } = chain();
+  const [counter, trading, markHealth, keeperHealth, activePositions, tradeCount, openOrders] = await Promise.all([
+    readCounter(client, dep),
+    tradingForMany(),
+    probeAdminService(env.MARK_SERVICE_URL),
+    probeAdminService(env.KEEPER_SERVICE_URL),
+    db().select({ count: sql<string>`count(*)` }).from(positions).where(sql`${positions.sizeE18} <> 0`),
+    db().select({ count: sql<string>`count(*)` }).from(trades),
+    db().select({ count: sql<string>`count(*)` }).from(orders).where(eq(orders.status, 'open')),
+  ]);
+  return json({
+    generatedAt: new Date().toISOString(),
+    chain: { id: ELYSIUM_CHAIN_ID, rpcOk: true },
+    counter: { navUsdc: counter.navUsdc, cashUsdc: counter.cashUsdc, freeCashUsdc: counter.freeCashUsdc, totalShares: counter.totalShares, deleveraging: counter.deleveraging },
+    stats: { configuredMarkets: markets.length, openMarkets: trading.filter((row) => row?.opensAllowed).length, activePositions: activePositions[0]?.count ?? '0', indexedTrades: tradeCount[0]?.count ?? '0', openOrders: openOrders[0]?.count ?? '0' },
+    markets: markets.map((m, i) => ({ symbol: m.symbol, enabled: m.enabled, markStatus: trading[i]?.markStatus ?? null, opensAllowed: trading[i]?.opensAllowed ?? false })),
+    services: {
+      api: { ok: true },
+      mark: markHealth,
+      publisher: markHealth.body?.publisher ?? { ready: false, address: null, balanceWei: null },
+      keeper: keeperHealth,
+    },
+  });
+});
 
 // ---------------------------------------------------------------- markets and status
 

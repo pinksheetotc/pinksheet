@@ -132,7 +132,7 @@ const json = (v: unknown, status = 200) =>
   });
 
 const app = new Hono();
-app.get('/health', () => json({ ok: true, rung, ...runner.health() }));
+app.get('/health', async () => json({ ok: true, rung, ...runner.health(), publisher: publisher ? await publisher.health() : { ready: false, address: null, balanceWei: null, marketsPublished: 0 } }));
 app.get('/marks', () => json(runner.marks()));
 app.get('/eligibility', () => json(runner.eligibility()));
 app.get('/halts', () => json(runner.haltBoard()));

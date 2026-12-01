@@ -290,6 +290,9 @@ every('settle', 30_000, settleCounter);
 every('quote-probe', 60_000, probeQuoteService);
 
 const app = new Hono();
-app.get('/health', () => new Response(JSON.stringify({ ok: true, keeper: account.address, ...health }), { headers: { 'content-type': 'application/json' } }));
+app.get('/health', async () => {
+  const balanceWei = await client.getBalance({ address: account.address }).catch(() => null);
+  return new Response(JSON.stringify({ ok: true, keeper: account.address, balanceWei: balanceWei?.toString() ?? null, ...health }), { headers: { 'content-type': 'application/json' } });
+});
 const server = Bun.serve({ port: env.PORT ?? env.KEEPER_PORT, fetch: app.fetch });
 log.info({ keeper: account.address, port: server.port, markets: markets.length }, 'keeper started');

@@ -62,6 +62,16 @@ export class Publisher implements MarkSink {
     d.log.info({ publisher: this.wallet.account.address, signers: d.signerUrls.length }, 'publisher ready');
   }
 
+  async health() {
+    const address = this.wallet.account.address;
+    try {
+      const balanceWei = await this.d.client.getBalance({ address });
+      return { ready: true, address, balanceWei: balanceWei.toString(), marketsPublished: this.last.size };
+    } catch {
+      return { ready: false, address, balanceWei: null, marketsPublished: this.last.size };
+    }
+  }
+
   async onDecision(symbol: string, decision: MarkDecision, now: number): Promise<void> {
     if (this.busy.has(symbol)) return;
     const prev = this.last.get(symbol) ?? null;

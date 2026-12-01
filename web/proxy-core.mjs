@@ -1,4 +1,4 @@
-// How the site forwards /api calls to the PlanktonOTC API from its own server, shared by web/server.mjs (any Node host)
+// How the site forwards /api calls to the PinkSheetsOTC API from its own server, shared by web/server.mjs (any Node host)
 // and web/api/proxy.js (Vercel). The browser only ever talks to the site's origin.
 
 export const DEFAULT_API_ORIGIN = 'https://pinksheet-api.onrender.com';
@@ -49,8 +49,8 @@ export async function forward(request, { apiOrigin = DEFAULT_API_ORIGIN, path, s
     });
   } catch (err) {
     return err?.name === 'TimeoutError'
-      ? jsonError(504, 'the PlanktonOTC service took too long to answer')
-      : jsonError(502, 'cannot reach the PlanktonOTC service');
+      ? jsonError(504, 'the PinkSheetsOTC service took too long to answer')
+      : jsonError(502, 'cannot reach the PinkSheetsOTC service');
   }
 
   const out = { ...SECURITY_HEADERS };

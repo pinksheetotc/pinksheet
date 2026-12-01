@@ -29,3 +29,8 @@ html[data-theme=dark] [data-ps-check="no"]::before{color:#b7a6b1}
   height:auto!important;max-height:none!important;aspect-ratio:auto!important
 }
 @media(max-width:600px){.framer-ezbm32:has(.market-film) .framer-1v4ywh{display:none!important}}
+
+/* The source page's template social glyphs do not match PinkSheetsOTC's links. Keep the actual brand names clear. */
+a[href="https://t.me/pinksheetsotc"] svg,
+a[href="https://x.com/pinksheetsotc"] svg,
+a[href="https://github.com/pinksheetotc"] svg { display: none !important; }

@@ -1,74 +1,87 @@
-# PinksheetsOTC
+# PinkSheetsOTC
 
-PinksheetsOTC provides OTC perpetual markets settled in USDC on Elysium. Robinhood Chain is a read-only source for stock-token identity and reference prices; Pinksheets trading, collateral and settlement run on Elysium.
+PinkSheetsOTC is an Elysium application for trading perpetual contracts that reference selected small-cap and micro-cap equities. Positions use USDC collateral and settle on-chain. A contract position does not represent ownership of shares, dividends, or voting rights.
 
-## Chain configuration
+The public site includes Market Watch, the perpetual terminal, Counter liquidity, a whitepaper, and a product roadmap. Robinhood Chain supplies read-only market references; trading, collateral, and settlement run on Elysium.
+
+## Network
 
 | Setting | Value |
 | --- | --- |
 | Elysium chain ID | `99901` |
 | Elysium RPC | `https://rpc.elysium.kinetiq.xyz` |
-| Gas | HYPE, supplied by the wallet |
+| Gas token | HYPE; wallets supply their own gas |
 | Settlement token | USDC, 6 decimals, `0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65` |
-| Elysium explorer | [elysium.kinetiq.xyz/explorer](https://elysium.kinetiq.xyz/explorer) |
-| Robinhood source chain | Chain ID `4663`, read-only |
+| Explorer | [Elysium explorer](https://elysium.kinetiq.xyz/explorer) |
+| Read-only reference chain | Robinhood Chain, ID `4663` |
 
-The Elysium USDC contract does not expose `nonces`; the app uses ERC-20 approvals instead of EIP-2612 permits. A wallet must approve USDC before a deposit or trade that requires additional collateral. Keep HYPE on Elysium for transaction gas.
+The market board starts with the symbols in `backend/config/markets.json`. Their stock-token addresses identify Robinhood Chain reference assets; they are not assumed to be deployed on Elysium. Elysium marks use signer quorum because Elysium contracts cannot read feeds on Robinhood Chain.
 
-## What is included
+## Workspaces
 
 | Path | Responsibility |
 | --- | --- |
-| `backend/apps/api` | Quotes, account views, market data and read-only MCP API |
-| `backend/apps/mark` | Market mark aggregation and optional on-chain publishing |
+| `web/` | Public site, dashboard, wallet trading, Counter liquidity, and Vercel API proxy |
+| `backend/apps/api` | Public API, quotes, account views, market data, and read-only MCP endpoints |
+| `backend/apps/mark` | Market data aggregation and on-chain mark publishing |
 | `backend/apps/signer` | Isolated quote and mark signing services |
-| `backend/apps/keeper` | Orders, liquidations and settlement actions |
-| `backend/apps/indexer` | Contract event indexing into Postgres |
-| `backend/packages/core` | Pricing, risk, market sessions and eligibility |
-| `backend/packages/chain` | Elysium transaction client, read-only Robinhood client, ABIs and typed data |
+| `backend/apps/keeper` | Conditional orders, liquidations, and settlement tasks |
+| `backend/apps/indexer` | Elysium contract event indexing into Postgres |
+| `backend/packages/core` | Pricing, risk, market sessions, and listing eligibility |
+| `backend/packages/chain` | Elysium and Robinhood read clients, ABIs, and typed data |
 | `backend/packages/db` | Postgres schema and migrations |
-| `backend/packages/ingest` | Robinhood, SEC and Nasdaq market data inputs |
-| `contracts` | Solidity contracts and Foundry scripts |
-| `app` | Temporary frontend integration shell for the frontend developer |
+| `backend/packages/ingest` | Robinhood, SEC, Nasdaq, and market-data inputs |
+| `contracts/` | Solidity protocol contracts and Foundry deployment scripts |
 
-The existing market list retains Robinhood Chain stock-token addresses as identifiers. Those addresses are not assumed to be deployed on Elysium. Market IDs are built from the symbol and source token address; Robinhood's public quote API supplies stock-token quotes, and Chainlink feeds are read over the separate Robinhood Chain RPC. Since Elysium cannot call a feed on Robinhood Chain, its oracle uses signer quorum for every mark. Configure at least two independent mark signers. Trades execute against the Elysium deployment.
+## Product behavior
 
-## API surface
+- The on-chain Counter vault provides USDC liquidity and reports its NAV. Market capacity depends on available NAV and each market's configured limits. The pricing reference notional is a skew-scaling parameter; it is not a required deposit or a maximum LP contribution.
+- Markets have on-chain leverage, open-interest, position, spread, fee, and maintenance-margin limits. The contracts enforce signed quotes and risk rules.
+- Market data can be stale, halted, or inconsistent. The mark and eligibility services can block new positions while the protocol's exit paths remain available under their contract rules.
+- Keeper automation handles conditional orders, liquidations, and settlement. HYPE is needed by service wallets for transactions and by users for their own transactions.
+
+## Public API
+
+The production API is served through the website's same-origin `/api` proxy. Main read routes include:
 
 | Route | Purpose |
 | --- | --- |
-| `GET /health`, `GET /v1/config` | Service and chain configuration |
-| `GET /v1/markets`, `GET /v1/feed`, `GET /v1/feed/:symbol` | Listed markets and signed Elysium marks |
-| `GET /v1/quote/preview`, `POST /v1/quote/trade`, `POST /v1/quote/close` | Preview and signed trade quotes |
-| `POST /v1/orders`, `GET /v1/orders/:trader/:nonce`, `DELETE /v1/orders/:nonce` | Conditional orders |
-| `GET /v1/accounts/:addr/state`, `GET /v1/accounts/:addr/trades` | Account and position state |
-| `GET /v1/counter`, `GET /v1/counter/history` | LP pool state and history |
+| `GET /health`, `GET /v1/config` | API and Elysium configuration |
+| `GET /v1/markets`, `GET /v1/feed`, `GET /v1/feed/:symbol` | Market board and signed marks |
+| `GET /v1/quote/preview`, `POST /v1/quote/trade`, `POST /v1/quote/close` | Quote preview and signed trades |
+| `GET /v1/accounts/:address/state`, `GET /v1/accounts/:address/trades` | Wallet positions and trade history |
+| `GET /v1/counter`, `GET /v1/counter/history` | Counter NAV and performance history |
 | `GET /v1/scanner`, `/v1/halts`, `/v1/filings`, `/v1/catalysts` | Market context and company events |
 
-Trade quotes include `approvalRequired` and return `permit: null`. Frontends should check `usdcAllowanceExchange` from account state and approve USDC on Elysium when needed. Robinhood feeds are source data, not transaction endpoints.
+The private `/admin` page calls password-protected admin routes and displays platform status. It requires `ADMIN_PASSWORD` in the backend environment and is read-only.
 
-## Backend setup
+## Run the website
 
-Needs Bun 1.4+, Foundry and Postgres. Copy `backend/.env.example` to `backend/.env` and `contracts/.env.example` to `contracts/.env`, then fill only the values required for the services you plan to run. The root `.env` is for the frontend only. See [the environment guide](backend/ENVIRONMENT.md) for each variable and role.
+```sh
+cd web
+bun install
+cp .env.example .env.local
+bun run build
+bun run start
+```
+
+The build bundles the wallet and trading code and stages the full site in `web/dist`. Vercel uses `web/` as its project root and `web/vercel.json` for clean routes, static output, and the serverless API proxy. Configure `API_ORIGIN` and `WEB_PROXY_TOKEN` as Vercel server environment values; do not put backend secrets in `VITE_` variables.
+
+## Run the backend
+
+Needs Bun 1.4+, Postgres, and Foundry for contract work. Configure `backend/.env` and `contracts/.env` using [the environment guide](backend/ENVIRONMENT.md).
 
 ```sh
 cd backend
 bun install
 cp .env.example .env
-cp ../contracts/.env.example ../contracts/.env
 bun run db:migrate
-```
-
-The root Next.js placeholder has a separate `package.json`. Run `bun install` from the repository root to install it. Set `NEXT_PUBLIC_API_URL` in the root `.env` when wiring the frontend.
-
-Start the selected backend services together after setting `ROLES` and their required keys in `backend/.env`:
-
-```sh
-cd backend
 bun run start:roles
 ```
 
-The API, indexer and keeper need `DATABASE_URL`. The mark publisher and keeper also need deployed contract addresses and their own funded service wallets. Service wallets that submit Elysium transactions need HYPE for gas; users pay their own gas as well.
+Set `ROLES=api,mark,signer-quote,signer-mark-1,signer-mark-2,keeper,indexer` for the full backend. The API, indexer, and keeper need `DATABASE_URL`. Publisher and keeper wallets submit Elysium transactions and need HYPE. Signer keys must match the deployed signer addresses.
+
+For `/admin`, set a long random `ADMIN_PASSWORD` (at least 16 characters) in the backend host's secret environment. The website sends the entered password to the backend over HTTPS; it is not part of the static build.
 
 ## Contracts
 
@@ -78,23 +91,11 @@ forge build
 forge test
 ```
 
-Deployment reads `OWNER`, `GUARDIAN`, `TREASURY`, `MARK_SIGNERS`, and `QUOTE_SIGNERS`, and requires the deployer to pay HYPE gas. `Deploy.s.sol` refuses to deploy unless the chain ID is `99901` and the configured USDC address has contract code. The first deployment writes `deployments/99901.json`; the tracked example is `deployments/99901.example.json`.
+Deployment reads `OWNER`, `GUARDIAN`, `TREASURY`, `MARK_SIGNERS`, and `QUOTE_SIGNERS` from `contracts/.env`. The deployer key is kept locally in the ignored `contracts/.deployer-key`. The deployment script checks chain ID `99901` and the Elysium USDC address before sending transactions. Tracked addresses are in `deployments/99901.json`; the template is `deployments/99901.example.json`.
 
-Configure the market list only after checking source token addresses, price availability, and market eligibility. The checked-in config is read from `backend/config/` and should be reviewed before a production listing.
+## Notes
 
-## Frontend placeholder
-
-The root Next.js page is intentionally only an integration shell. The API exposes its current route behavior in `backend/apps/api/src/index.ts`; the frontend developer can replace the shell with the product UI.
-
-```sh
-bun install
-bun run dev
-```
-
-## Local chain fork
-
-Windows developers can use `backend/scripts/fork-setup.ps1` and `backend/scripts/fork-stack.ps1` for a local Anvil fork of Elysium. The setup writes local contract addresses to the ignored `deployments/local.json`; it does not touch the main deployment file. See [the local fork notes](docs/local-fork.md).
-
-## Git remotes
-
-`origin` targets the private deployment repository. Push private commits with `git push origin main`. `public-origin` targets the public project repository; `python3 backend/scripts/sync-public.py` publishes a public-identity mirror to its `main` branch. Run the public sync after each private milestone push. Do not commit `.env` or deployment secrets.
+- [Whitepaper](/whitepaper) describes the current product and its risks.
+- [Roadmap](/roadmap) gives the current two-month product and infrastructure plan.
+- [Local Elysium fork guide](docs/local-fork.md) explains the Windows Anvil workflow.
+- Never commit environment files, deployer keys, signer keys, or service-wallet keys.

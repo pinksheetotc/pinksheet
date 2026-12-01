@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f5f3"><title>Roadmap · PinkSheetsOTC</title>
+  <link rel="icon" href="/assets/mark.webp"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/theme.css">
+  <style>
+    body{background:#f7f5f3;color:#251e24}.roadmap{max-width:900px;margin:0 auto;padding:32px 22px 80px}.roadmap nav{display:flex;justify-content:space-between;margin-bottom:50px}.roadmap a{color:#9c286f}.roadmap h1{font-size:clamp(42px,8vw,74px);line-height:.98;letter-spacing:-.06em;margin:20px 0}.roadmap .lede{font-size:21px;line-height:1.6;max-width:740px;color:#514750}.timeline{display:grid;grid-template-columns:150px 1fr;gap:18px 24px;margin-top:48px}.timeline time{font-weight:700;color:#9c286f;padding-top:20px}.milestone{border-top:1px solid #ddd2da;padding:18px 0}.milestone h2{font-size:22px;margin:0 0 8px}.milestone p{line-height:1.65;color:#514750;margin:0 0 10px}.milestone ul{line-height:1.8;color:#514750;padding-left:20px}.roadmap .note{margin-top:36px;padding:16px 18px;background:#f0e6ed;border-left:3px solid #bd4b91;border-radius:8px;color:#514750}@media(max-width:600px){.timeline{grid-template-columns:1fr;gap:0}.timeline time{padding-top:28px}}
+  </style>
+</head>
+<body><main class="roadmap">
+  <nav><a href="/" aria-label="PinkSheetsOTC home">PinkSheets<span>OTC</span></a><a href="/dashboard">Market Watch ↗</a></nav>
+  <p>DECEMBER 2026 — JANUARY 2027</p><h1>Next two months</h1><p class="lede">A focused plan for regular product improvements, reliable backend operations, and carefully expanding the market list.</p>
+  <section class="timeline" aria-label="Two month roadmap">
+    <time datetime="2026-12">DECEMBER · WEEKS 1–2</time><article class="milestone"><h2>UI polish and dashboard quality</h2><p>Make Market Watch and the trading terminal easier to scan and use.</p><ul><li>Improve mobile layouts, loading states, and error recovery.</li><li>Refine watchlists, market details, charts, and order feedback.</li><li>Review accessibility and wallet connection flows.</li></ul></article>
+    <time datetime="2026-12">DECEMBER · WEEKS 3–4</time><article class="milestone"><h2>Backend performance and observability</h2><p>Reduce unnecessary work and make service health easier to diagnose.</p><ul><li>Measure API, market-data, and database latency; tune slow paths.</li><li>Improve indexer and keeper monitoring, retry behavior, and operational alerts.</li><li>Review caching, request limits, and RPC failure handling.</li></ul></article>
+    <time datetime="2027-01">JANUARY · WEEKS 1–2</time><article class="milestone"><h2>More markets, after review</h2><p>Publish additional eligible names in small batches after validating their reference data and contract configuration.</p><ul><li>Refresh the candidate list and verify token identity, liquidity, price history, and data freshness.</li><li>Roll out approved markets gradually and watch mark quality and capacity.</li><li>Keep markets reduce-only when a listing or data check fails.</li></ul></article>
+    <time datetime="2027-01">JANUARY · WEEKS 3–4</time><article class="milestone"><h2>Trading and liquidity experience</h2><p>Continue UI and infrastructure improvements based on real usage.</p><ul><li>Improve position, order, and Counter activity history.</li><li>Optimize hot API and indexer queries using observed traffic.</li><li>Publish a progress update with shipped changes and the next priorities.</li></ul></article>
+  </section>
+  <p class="note">This is a target roadmap, not a delivery guarantee. Market listings depend on data quality, eligibility, risk review, liquidity, and operational readiness.</p>
+</main></body></html>

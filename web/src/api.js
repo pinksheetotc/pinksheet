@@ -1,6 +1,6 @@
 import { API_URL } from './env.js';
 
-/** A failed call to the PlanktonOTC API. `status` is 0 when the service could not be reached at all. */
+/** A failed call to the PinkSheetsOTC API. `status` is 0 when the service could not be reached at all. */
 export class ApiError extends Error {
   constructor(status, message, body = null, retryAfterSec = null) {
     super(message);
@@ -26,7 +26,7 @@ export async function request(method, path, { body, signal, fetchImpl = globalTh
     });
   } catch (err) {
     if (err?.name === 'AbortError') throw err;
-    throw new ApiError(0, 'Cannot reach the PlanktonOTC service. Check your connection and try again.');
+    throw new ApiError(0, 'Cannot reach the PinkSheetsOTC service. Check your connection and try again.');
   }
   const text = await res.text();
   let json = null;

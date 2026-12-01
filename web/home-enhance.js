@@ -55,7 +55,7 @@
       const name=riskTabs[Number(tab.dataset.framerName.slice(4))-1];
       if(name){tab.setAttribute("role","button");tab.setAttribute("aria-label",name);}
     });
-    // Each column identifies a distinct responsibility in the planned V2 design.
+    // Each column shows a product responsibility or an area still being developed.
     const columns=[
       {name:"PinkSheetsOTC",checks:[1,1,1,1,1,1,1,1]},
       {name:"Listing registry",checks:[1,1,1,1,1,1,0,0]},

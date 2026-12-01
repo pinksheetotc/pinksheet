@@ -31,6 +31,7 @@ const ROLES: Record<string, Role> = {
       ...(ctx.get('VAPID_PRIVATE_KEY') ? { VAPID_PRIVATE_KEY: ctx.get('VAPID_PRIVATE_KEY')! } : {}),
       ...(ctx.get('VAPID_SUBJECT') ? { VAPID_SUBJECT: ctx.get('VAPID_SUBJECT')! } : {}),
       ...(ctx.urlOf('mark') ? { MARK_SERVICE_URL: ctx.urlOf('mark')! } : {}),
+      ...(ctx.urlOf('keeper') ? { KEEPER_SERVICE_URL: ctx.urlOf('keeper')! } : {}),
     }),
   },
   mark: {

@@ -60,6 +60,9 @@ const schema = z.object({
   INTERNAL_API_TOKEN: z.string().min(16).optional(),
   /** Shared with a trusted frontend proxy that forwards each visitor's address in x-visitor-ip. */
   WEB_PROXY_TOKEN: z.string().min(32).optional(),
+  /** Enables the read-only admin dashboard. Never expose this to the browser build. */
+  ADMIN_PASSWORD: z.string().min(16).optional(),
+  KEEPER_SERVICE_URL: z.string().url().optional(),
   /** Telegram bot credentials. The API reads prices and linked-wallet activity only; it cannot trade. */
   TELEGRAM_BOT_TOKEN: z.string().min(20).optional(),
   TELEGRAM_BOT_USERNAME: z.string().regex(/^@?[A-Za-z0-9_]{5,32}$/).optional(),

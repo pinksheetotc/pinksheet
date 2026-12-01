@@ -171,7 +171,7 @@ test('errors are turned into plain sentences', () => {
   assert.match(friendlyError({ code: 4001, message: 'User rejected the request.' }), /Cancelled in your wallet/);
   assert.equal(isUserRejection({ cause: { name: 'UserRejectedRequestError' } }), true);
   assert.match(friendlyError(new ApiError(422, 'leverage_exceeded', { error: 'leverage_exceeded' })), /leverage/i);
-  assert.match(friendlyError(new ApiError(0, 'Cannot reach the PlanktonOTC service.')), /Cannot reach/);
+  assert.match(friendlyError(new ApiError(0, 'Cannot reach the PinkSheetsOTC service.')), /Cannot reach/);
   assert.match(friendlyError(new ApiError(429, 'rate limit reached')), /Too many/);
   assert.match(friendlyError({ message: 'execution reverted: Slippage()', data: { errorName: 'Slippage' } }), /moved too far/);
   assert.match(friendlyError({ message: 'insufficient funds for gas' }), /HYPE/);
