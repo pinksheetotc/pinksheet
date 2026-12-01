@@ -49,7 +49,7 @@ Trade quotes include `approvalRequired` and return `permit: null`. Frontends sho
 
 ## Backend setup
 
-Needs Bun 1.4+, Foundry and Postgres. Copy `backend/.env.example` to `backend/.env` and `contracts/.env.example` to `contracts/.env`, then fill in the values needed for the services you are running. Both `.env` files are ignored by Git. The backend file has service settings; the contracts file has deployment addresses and the deployer key.
+Needs Bun 1.4+, Foundry and Postgres. Copy `backend/.env.example` to `backend/.env` and `contracts/.env.example` to `contracts/.env`, then fill only the values required for the services you plan to run. The root `.env` is for the frontend only. See [the environment guide](backend/ENVIRONMENT.md) for each variable and role.
 
 ```sh
 cd backend
@@ -61,18 +61,14 @@ bun run db:migrate
 
 The root Next.js placeholder has a separate `package.json`. Run `bun install` from the repository root to install it. Set `NEXT_PUBLIC_API_URL` in the root `.env` when wiring the frontend.
 
-Start services in separate shells:
+Start the selected backend services together after setting `ROLES` and their required keys in `backend/.env`:
 
 ```sh
 cd backend
-bun run dev:api
-bun run dev:mark
-bun run dev:signer
-bun run dev:keeper
-bun run dev:indexer
+bun run start:roles
 ```
 
-The API and indexer need `DATABASE_URL`. The mark publisher and keeper also need deployed contract addresses and funded service wallets. Users pay Elysium gas in HYPE themselves.
+The API, indexer and keeper need `DATABASE_URL`. The mark publisher and keeper also need deployed contract addresses and their own funded service wallets. Service wallets that submit Elysium transactions need HYPE for gas; users pay their own gas as well.
 
 ## Contracts
 
