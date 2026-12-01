@@ -121,6 +121,14 @@ describe('holiday calendar', () => {
     expect(rows.filter((r) => r.earlyClose).map((r) => r.day)).toEqual(['2027-11-26']);
   });
 
+  test('the published 2028 NYSE closures and early closes are included', () => {
+    for (const day of ['2028-01-17', '2028-02-21', '2028-04-14', '2028-05-29', '2028-06-19', '2028-07-04', '2028-09-04', '2028-11-23', '2028-12-25']) {
+      expect(calendar.get(day)?.holiday).toBe(true);
+    }
+    expect(calendar.get('2028-07-03')).toMatchObject({ earlyClose: true, closeEt: '13:00', holiday: false });
+    expect(calendar.get('2028-11-24')).toMatchObject({ earlyClose: true, closeEt: '13:00', holiday: false });
+  });
+
   test('works with the session logic: Thanksgiving is held, the day after closes early', () => {
     expect(Status.Weekend).toBe(3);
     expect(calendar.get('2026-11-26')!.holiday).toBe(true);
