@@ -1,0 +1,14 @@
+[data-theme-toggle] {
+  box-sizing:border-box; width:38px; height:38px; display:inline-grid; flex:none; place-items:center;
+  color:#49283c; background:linear-gradient(165deg,#fffcfa,#eee7e9);
+  border:1px solid #c9bfc4; border-radius:50%; cursor:pointer; padding:0;
+  box-shadow:inset 0 1px 0 #fff, inset 0 -2px 1px #c9bac360, 0 2px 4px #39263712;
+}
+[data-theme-toggle]:hover {border-color:#a44b7e}
+[data-theme-toggle]:focus-visible {outline:3px solid #c54f98;outline-offset:3px}
+[data-theme-toggle] svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+[data-theme-toggle] .sun, [data-theme=dark] [data-theme-toggle] .moon {display:none}
+[data-theme=dark] [data-theme-toggle] .sun {display:block}
+[data-theme=dark] [data-theme-toggle] {color:#f9d4ec;background:linear-gradient(150deg,#443942,#292329);border-color:#51444d;box-shadow:inset 0 1px 0 #72606e70,0 2px 5px #0004}
+.home-theme {position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:100}
+@media(max-width:600px){.home-theme{right:12px;bottom:12px}}

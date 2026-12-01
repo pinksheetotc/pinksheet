@@ -1,0 +1,32 @@
+/* Contract strip, current paper-account allocation and chart annotations. */
+.term-app .instrument{gap:clamp(9px,1.3vw,24px);flex-wrap:wrap}
+.term-app .instrument-metrics{flex:1;min-width:0;gap:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.term-app .instrument-metrics>div{padding-inline:clamp(5px,.8vw,16px);min-width:0}
+.term-app .instrument-metrics>div:has(#tier-source){display:none}
+#paper-funding small{display:inline-block;color:var(--muted);font-size:10px;font-weight:500}
+.contract-info{color:var(--muted);border:1px solid var(--divider);background:var(--inset);border-radius:7px;padding:6px 9px;font-size:11px!important;white-space:nowrap;box-shadow:var(--raised)}
+.contract-info:hover{border-color:var(--accent);color:var(--text)}
+.balance-strip{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--seam);background:var(--inset);padding:9px 14px;margin:0;border-radius:0 0 12px 12px}
+.balance-strip>div{padding:1px 15px;border-left:1px solid var(--divider)}
+.balance-strip>div:first-child{padding-left:0;border-left:0}
+.balance-strip dt{font-size:10px;color:var(--muted);margin-bottom:2px}
+.balance-strip dd{font-family:var(--mono,monospace);font-size:12px;color:var(--text)}
+.balance-strip dd.positive{color:var(--up)}.balance-strip dd.negative{color:var(--down)}
+.contract-dialog{box-sizing:border-box;width:min(510px,calc(100% - 24px));max-height:85dvh;overflow:auto;color:var(--text);background:var(--plate);border:1px solid var(--divider);border-radius:15px;padding:20px;box-shadow:var(--raised),0 20px 70px #150e184d}
+.contract-dialog::backdrop{background:#1610168c;backdrop-filter:blur(3px)}.contract-dialog header{display:flex;align-items:center;justify-content:space-between;gap:10px}.contract-dialog h2{font:600 24px/1.15 Switzer,Arial,sans-serif;letter-spacing:-.04em}.contract-dialog .contract-symbol{color:var(--accent);font-size:12px;margin:5px 0 14px}
+.contract-dialog dl{display:grid;grid-template-columns:minmax(95px,.7fr) 1.8fr;font-size:13px;line-height:1.4}
+.contract-dialog dd,.contract-dialog dt{border-top:1px solid var(--seam);padding:8px 4px}.contract-dialog dt{color:var(--muted)}
+#price-chart .position-marker{font:600 9px var(--mono,monospace)}
+@media(max-width:1150px){.term-app .instrument{row-gap:9px}.term-app .instrument-metrics dd{font-size:13px}.term-app .instrument-metrics dt{font-size:10px}.contract-info{padding:5px 7px}}
+@media(max-width:900px){.term-app .instrument{display:grid;grid-template-columns:1fr auto}.term-app .instrument-main{grid-column:1}.term-app .instrument-metrics{grid-column:1/-1;grid-row:2}.contract-info{grid-column:2;grid-row:1;justify-self:end}.term-app .instrument-metrics>div:first-child{border-left:0;padding-left:0}}
+@media(max-width:650px){.term-app .instrument{gap:6px}.term-app .instrument-metrics{margin-top:2px;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:7px}.term-app .instrument-metrics>div:nth-child(4){border-left:0;padding-left:0}.term-app .instrument-main{justify-content:start}.balance-strip{grid-template-columns:1fr 1fr;gap:7px 0;padding:9px}.balance-strip>div{padding-inline:8px}.balance-strip>div:nth-child(3){padding-left:0;border-left:0}.balance-strip dd{font-size:11px}}
+
+
+@media(max-width:650px){
+  .term-app .instrument{grid-template-columns:minmax(0,1fr) auto}
+  .term-app .instrument-main{gap:4px}
+  #instrument-picker,#instrument-picker>span:nth-child(2){min-width:0}
+  #instrument-picker{gap:7px}
+  #instrument-picker img,#terminal-save{flex:none}
+  #issuer-name{overflow:hidden;text-overflow:ellipsis}
+}

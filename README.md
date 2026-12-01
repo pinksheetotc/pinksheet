@@ -30,6 +30,7 @@ The Elysium USDC contract does not expose `nonces`; the app uses ERC-20 approval
 | `backend/packages/ingest` | Robinhood, SEC and Nasdaq market data inputs |
 | `contracts` | Solidity contracts and Foundry scripts |
 | `app` | Temporary frontend integration shell for the frontend developer |
+| `web` | The PinkSheetsOTC frontend: Market Watch, perps terminal and landing, wired to the API and contracts |
 
 The existing market list retains Robinhood Chain stock-token addresses as identifiers. Those addresses are not assumed to be deployed on Elysium. Market IDs are built from the symbol and source token address; Robinhood's public quote API supplies stock-token quotes, and Chainlink feeds are read over the separate Robinhood Chain RPC. Since Elysium cannot call a feed on Robinhood Chain, its oracle uses signer quorum for every mark. Configure at least two independent mark signers. Trades execute against the Elysium deployment.
 
@@ -85,6 +86,19 @@ forge test
 Deployment reads `OWNER`, `GUARDIAN`, `TREASURY`, `MARK_SIGNERS`, and `QUOTE_SIGNERS`, and requires the deployer to pay HYPE gas. `Deploy.s.sol` refuses to deploy unless the chain ID is `99901` and the configured USDC address has contract code. The first deployment writes `deployments/99901.json`; the tracked example is `deployments/99901.example.json`.
 
 Configure the market list only after checking source token addresses, price availability, and market eligibility. The checked-in config is read from `backend/config/` and should be reviewed before a production listing.
+
+## Frontend (web)
+
+`web/` is the PinkSheetsOTC frontend: static pages (landing, Market Watch, perps terminal) plus one bundled module for the wallet, signing and API calls. It reads markets, marks, accounts and the Counter from the API, and trades on Elysium: USDC is moved in by an ERC-20 approval and a deposit (Elysium USDC has no permit), market orders are signed for a keeper to fill or sent from the wallet with a signed quote, and exits never need the backend (`closeAtMark`). Price history for the charts comes from public stock quotes through the site's own `/charts/:symbol` route. There is no mock data. Its audit and the features still to be built in this design are in [docs/frontend-migration](docs/frontend-migration).
+
+```sh
+cd web
+bun install
+bun run dev                              # builds the wallet module, then serves http://127.0.0.1:4189 (API_ORIGIN points at the API)
+bun run test
+```
+
+Settings (all optional, see `web/.env.example`): `VITE_CHAIN_ID`, `VITE_RPC_URL`, `VITE_EXPLORER_URL`, `VITE_PRIVY_APP_ID`.
 
 ## Frontend placeholder
 

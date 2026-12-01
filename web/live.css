@@ -1,0 +1,21 @@
+/* Elements the backend needs and the delivered design did not have: the wallet button and dialog, the funds buttons and the
+   amount field. Everything reuses the existing tokens and button materials. */
+.wallet-button{font-size:12px;padding:8px 12px;white-space:nowrap}
+.wallet-button[data-state="connected"]{font-family:var(--mono,monospace)}
+.wallet-button[data-state="wrong-network"]{border-color:var(--down);color:var(--down)}
+.wallet-dialog .wallet-body{display:grid;gap:10px;padding:4px 16px 16px}
+.wallet-dialog .wallet-line{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+.wallet-dialog dl{margin:0;display:grid;gap:8px}
+.wallet-dialog dl>div{display:flex;justify-content:space-between;gap:12px;font-size:12px}
+.wallet-dialog dt{color:var(--muted)}.wallet-dialog dd{margin:0;text-align:right;overflow-wrap:anywhere;font-family:var(--mono,monospace)}
+.wallet-dialog .minor-button{justify-content:center;padding:10px 14px}
+.wallet-dialog .wallet-note{margin:0;padding:0 16px 14px;font-size:12px;color:var(--down)}
+.funds-actions{display:flex;gap:8px;padding:9px 14px 0}
+.funds-actions .minor-button{font-size:12px;padding:7px 12px}
+#amount-field input{width:100%}
+.chart-empty{fill:var(--muted);font-size:12px}
+.data-banner{margin:10px 12px 0;padding:10px 14px;border:1px solid var(--divider);border-radius:9px;background:var(--inset);color:var(--text);font-size:13px}
+.data-banner[hidden]{display:none}
+.term-nav .wallet-button{padding:8px 12px;font-size:12px;font-weight:600;border-radius:9px;line-height:1.2}
+#tape-list{justify-content:flex-start}
+#tape-list .tape-row{flex:0 0 23px}
