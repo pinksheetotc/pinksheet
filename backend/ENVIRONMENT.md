@@ -8,6 +8,7 @@ Keep environment values in the file for the component that reads them:
 | `backend/.env` | Backend runtime, database, service keys and tokens | Yes; ignored by Git |
 | `contracts/.env` | Public owner, guardian, treasury and signer addresses; deployment parameters | No private keys |
 | `contracts/.deployer-key` | Local deployer private key and its address | Yes; ignored by Git |
+| `contracts/.signer-keys/` | Local backup copies of mark and quote signer keys | Yes; ignored by Git |
 
 ## Backend runtime
 
@@ -31,7 +32,7 @@ The roles require these settings:
 | `keeper` | `KEEPER_PRIVATE_KEY`, `DATABASE_URL`; `INTERNAL_API_TOKEN` is shared with the API when configured |
 | `indexer` | `DATABASE_URL` |
 
-The mark signer private keys must correspond to the addresses in `contracts/.env`. Publisher and keeper wallets send Elysium transactions and each need HYPE for gas. Mark and quote signer keys only sign messages and do not need gas.
+The mark signer private keys must correspond to the addresses in `contracts/.env`. Their local backup copies are stored in the ignored `contracts/.signer-keys/` directory. Publisher and keeper wallets send Elysium transactions and each need HYPE for gas. Mark and quote signer keys only sign messages and do not need gas.
 
 `TRUST_PROXY=true` is only for a deployment behind a trusted proxy. Set `CORS_ORIGINS` to the deployed frontend origin. Telegram and VAPID values are optional.
 
