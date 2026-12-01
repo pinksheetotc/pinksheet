@@ -12,7 +12,7 @@ SOURCE_BRANCH = "main"
 PUBLIC_BRANCH = "public-main"
 PUBLIC_REMOTE = "public-origin"
 PUBLIC_NAME = "pinksheetotc"
-PUBLIC_EMAIL = "pinksheetsotc@proton.me"
+PUBLIC_EMAIL = "363031650+pinksheetotc@users.noreply.github.com"
 EXCLUDED_PATH = b".lovable"
 # Old submodule entries are exported as directory deletes after the tracked
 # vendor files are added. Keep those deletes from removing the vendored tree.
