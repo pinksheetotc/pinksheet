@@ -269,7 +269,7 @@ contract CounterVaultTest is Test {
         vault.link(IExchangeCounterView(address(ex)), IPayoutDesk(address(desk)));
     }
 
-    function test_upgradeNeedsAnnouncementAndFortyEightHours() public {
+    function test_upgradeNeedsAnnouncementAndTenMinutes() public {
         address newImpl = address(new CounterVault());
         vm.prank(owner);
         vm.expectRevert(); // not scheduled
@@ -281,7 +281,7 @@ contract CounterVaultTest is Test {
         vm.expectRevert(DelayedUpgrade.UpgradeTooEarly.selector);
         vault.upgradeToAndCall(newImpl, "");
 
-        skip(48 hours);
+        skip(10 minutes);
         vm.prank(owner);
         vault.upgradeToAndCall(newImpl, "");
     }

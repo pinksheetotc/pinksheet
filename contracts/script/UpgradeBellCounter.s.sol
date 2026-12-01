@@ -5,7 +5,7 @@ import {Script, console2} from "forge-std/Script.sol";
 import {CounterVault} from "../src/CounterVault.sol";
 
 /// @notice Owner-only second phase for Bell after DeployBell has published its addresses.
-/// Run once with ACTION=schedule, wait at least 48 hours, then ACTION=execute.
+/// Run once with ACTION=schedule, wait at least 10 minutes, then ACTION=execute.
 contract UpgradeBellCounter is Script {
     function run() external {
         require(block.chainid == 99901, "Elysium only");
@@ -24,7 +24,7 @@ contract UpgradeBellCounter is Script {
         } else if (keccak256(bytes(action)) == keccak256("execute")) {
             require(counter.owner() == sender, "sign with the current Counter owner");
             require(counter.pendingImplementation() == implementation, "scheduled implementation mismatch");
-            require(block.timestamp >= counter.upgradeEta(), "48-hour delay has not elapsed");
+            require(block.timestamp >= counter.upgradeEta(), "10-minute delay has not elapsed");
             counter.upgradeToAndCall(implementation, bytes(""));
             counter.linkOptionsBook(book);
             require(counter.optionsBook() == book, "book link failed");

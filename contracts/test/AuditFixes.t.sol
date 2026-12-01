@@ -334,7 +334,7 @@ contract AuditFixesTest is Base {
         address impl = address(new Exchange());
         vm.prank(owner);
         exchange.scheduleUpgrade(impl);
-        skip(48 hours + 7 days + 1);
+        skip(10 minutes + 7 days + 1);
         vm.prank(owner);
         vm.expectRevert(DelayedUpgrade.UpgradeLapsed.selector);
         exchange.upgradeToAndCall(impl, "");

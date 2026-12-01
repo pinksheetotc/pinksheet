@@ -919,14 +919,14 @@ contract ExchangeTest is Base {
         assertFalse(exchange.isQuoteSigner(newSigner), "removal is instant");
     }
 
-    function test_upgradesWaitFortyEightHours() public {
+    function test_upgradesWaitTenMinutes() public {
         address newImpl = address(new Exchange());
         vm.prank(owner);
         exchange.scheduleUpgrade(newImpl);
         vm.prank(owner);
         vm.expectRevert(DelayedUpgrade.UpgradeTooEarly.selector);
         exchange.upgradeToAndCall(newImpl, "");
-        skip(48 hours);
+        skip(10 minutes);
         vm.prank(owner);
         exchange.upgradeToAndCall(newImpl, "");
     }

@@ -5,12 +5,12 @@ import {Initializable} from "@openzeppelin/contracts-upgradeable/proxy/utils/Ini
 import {Ownable2StepUpgradeable} from "@openzeppelin/contracts-upgradeable/access/Ownable2StepUpgradeable.sol";
 import {UUPSUpgradeable} from "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 
-/// @notice UUPS upgrades that must be announced and then wait 48 hours.
+/// @notice UUPS upgrades that must be announced and then wait 10 minutes.
 /// Anyone can watch `UpgradeScheduled` and exit before an upgrade lands. A scheduled upgrade that is not carried out
 /// within 7 days of becoming due lapses and must be announced again, so an old announcement cannot be used by surprise.
 /// State lives in an ERC-7201 namespace, so this base never shifts the storage of the contract that inherits it.
 abstract contract DelayedUpgrade is Initializable, Ownable2StepUpgradeable, UUPSUpgradeable {
-    uint256 public constant UPGRADE_DELAY = 48 hours;
+    uint256 public constant UPGRADE_DELAY = 10 minutes;
     uint256 public constant UPGRADE_WINDOW = 7 days;
 
     /// @custom:storage-location erc7201:plankton.storage.DelayedUpgrade
