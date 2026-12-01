@@ -13,7 +13,7 @@ import {MarketConfig, MarketState, SessionProfile} from "../src/ExchangeTypes.so
 /// (then anyone can call Exchange.applyMarket):
 ///   forge script script/ConfigureMarkets.s.sol --sig "schedule()"   --rpc-url <rpc> --broadcast --private-key <owner key>
 ///
-/// The sender of schedule() must be the contracts' owner. Optional env: INITIAL_V_USDC (default 50000e6, the R0 Counter size;
+/// The sender of schedule() must be the contracts' owner. Optional env: INITIAL_V_USDC (default 50000e6 for R0,
 /// 100e6 for the B0 beta)
 /// is used only to size the skew scale so a trade to the net-skew cap pays about 0.75%.
 contract ConfigureMarkets is Script {
@@ -29,14 +29,16 @@ contract ConfigureMarkets is Script {
 
     function schedule() external {
         (MarkOracle oracle, Exchange exchange) = _contracts();
-        uint256 v = vm.envOr("INITIAL_V_USDC", uint256(50_000e6));
+        bool beta = _isBeta();
+        uint256 defaultV = beta ? 100e6 : 50_000e6;
+        uint256 v = vm.envOr("INITIAL_V_USDC", defaultV);
         Entry[] memory entries = _entries();
 
         vm.startBroadcast();
         for (uint256 i; i < entries.length; ++i) {
             Entry memory e = entries[i];
             oracle.scheduleConfig(e.id, _oracleConfig(e));
-            exchange.scheduleMarket(e.id, _marketConfig(e.micro, v, e.absOiCapUsdc, _isBeta()));
+            exchange.scheduleMarket(e.id, _marketConfig(e.micro, v, e.absOiCapUsdc, beta));
             console2.log("listed", e.symbol);
         }
         vm.stopBroadcast();
