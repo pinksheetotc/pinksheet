@@ -317,8 +317,8 @@ export function setupOrderTicket(market){
         const fee=q?.ok?q.fee:NaN,gross=p.unrealized*frac;
         items=[["Execution",(intent.fallback?"On-chain mark exit":"Market close")+" · "+Math.round(frac*100)+"%",true],["Exit mark",price(market.last)],
           ["Quantity to close",qty(p.quantity*frac)],["Isolated margin released",ledgerUsdc(p.margin*frac)],
-          ["Est. gross P&L",ledgerSigned(gross)+" USDC"],["Closing fee",q?.ok?ledgerUsdc(fee):"—"],
-          q?.ok&&["Est. net P&L",ledgerSigned(gross-fee)+" USDC",true]];
+          ["Est. gross P&L",ledgerSigned(gross)+" USDC"],["Closing fee",intent.fallback?"Set by the contract at the on-chain mark":q?.ok?ledgerUsdc(fee):"—"],
+          q?.ok&&!intent.fallback&&["Est. net P&L",ledgerSigned(gross-fee)+" USDC",true]];
         if(q && !q.ok && !intent.fallback)notice=q.message || "This close cannot be priced right now.";
       }
     }else if(mode==="protect"){
@@ -386,7 +386,7 @@ export function setupOrderTicket(market){
     }else if(current.kind==="close"){
       const frac=Number(fraction.value),p=current.position,q=current.q;
       showReceipt(frac<1?"Position partially closed":"Position closed",[["Exit mark",price(market.last)],["Quantity closed",qty(p.quantity*frac)],
-        q?.ok&&["Closing fee",ledgerUsdc(q.fee)],["Est. gross P&L",ledgerSigned(p.unrealized*frac)+" USDC",true],txRow(hash)],"history");
+        q?.ok&&!current.fallback&&["Closing fee",ledgerUsdc(q.fee)],["Est. gross P&L",ledgerSigned(p.unrealized*frac)+" USDC",true],txRow(hash)],"history");
     }else if(current.kind==="protect"){
       const v=exitInputs();
       showReceipt("Protective exits updated",[["Position",nameOf(current.side)+" · "+current.symbol,true],
