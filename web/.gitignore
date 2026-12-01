@@ -1,7 +1,0 @@
-node_modules/
-live/
-.env
-.env.*
-!.env.example
-*.log
-.fake-wallet/
