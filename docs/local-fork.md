@@ -14,8 +14,8 @@ This workflow starts Anvil from Elysium, puts test USDC in local accounts, deplo
 From the repository root:
 
 ```powershell
-.\scripts\fork-setup.ps1
-.\scripts\fork-stack.ps1
+.\backend\scripts\fork-setup.ps1
+.\backend\scripts\fork-stack.ps1
 ```
 
 The fork uses `https://rpc.elysium.kinetiq.xyz` by default. Set `FORK_RPC_URL` to a provider with the Elysium history you need when the public RPC does not retain enough state. `fork-setup.ps1 -Local` starts a standalone chain for contract work.
@@ -25,7 +25,7 @@ The scripts write `deployments/local.json` and set the local API, mark, signer a
 ## Stop
 
 ```powershell
-.\scripts\fork-setup.ps1 -Stop
+.\backend\scripts\fork-setup.ps1 -Stop
 ```
 
 The scripts use Anvil's well-known test keys. Never fund or reuse those keys on a public chain.

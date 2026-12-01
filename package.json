@@ -1,45 +1,25 @@
 {
-  "name": "pinksheetsotc",
+  "name": "pinksheetsotc-web",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*", "apps/*", "scripts"],
-  "scripts": {
-    "typecheck": "tsc --noEmit -p tsconfig.json",
-    "abi": "bun run scripts/gen-abis.ts",
-    "vectors": "bun run scripts/gen-vectors.ts",
-    "test": "bun test ./packages ./apps ./scripts",
-    "test:contracts": "cd contracts && forge test",
-    "db:generate": "cd packages/db && bunx drizzle-kit generate",
-    "db:migrate": "bun run packages/db/src/migrate.ts",
-    "dev:web": "next dev",
-    "build:web": "next build",
-    "start:web": "next start",
-    "start:roles": "bun run scripts/run-roles.ts",
-    "dev:api": "bun run apps/api/src/index.ts",
-    "dev:signer": "bun run apps/signer/src/index.ts",
-    "dev:mark": "bun run apps/mark/src/index.ts",
-    "dev:keeper": "bun run apps/keeper/src/index.ts",
-    "dev:indexer": "bun run apps/indexer/src/index.ts"
+  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
+  "dependencies": {
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.468.0",
+    "next": "^15.2.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwind-merge": "^3.0.2"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.4",
-    "drizzle-kit": "^0.31.11",
-    "typescript": "^5.8.3",
+    "@types/node": "^22.13.10",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
     "autoprefixer": "^10.4.21",
     "postcss": "^8.5.3",
     "tailwindcss": "^3.4.17",
     "tailwindcss-animate": "^1.0.7",
-    "@types/node": "^22.13.10",
-    "@types/react": "^19.0.10",
-    "@types/react-dom": "^19.0.4"
-  },
-  "dependencies": {
-    "next": "^15.2.1",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "clsx": "^2.1.1",
-    "tailwind-merge": "^3.0.2",
-    "class-variance-authority": "^0.7.1",
-    "lucide-react": "^0.468.0"
+    "typescript": "^5.8.3"
   }
 }

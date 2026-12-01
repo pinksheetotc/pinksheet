@@ -7,7 +7,9 @@
 # The keys below are anvil's public test keys. They hold fake money on a private fork and are worthless anywhere else.
 param([switch]$Stop)
 
-$root = Split-Path $PSScriptRoot -Parent
+$backend = Split-Path $PSScriptRoot -Parent
+$repo = Split-Path $backend -Parent
+$root = $backend
 if (-not $env:DEPLOYMENT_FILE) { $env:DEPLOYMENT_FILE = 'deployments/local.json' }   # test-chain addresses live in their own git-ignored file, never in the real deployments/99901.json
 $pidFile = Join-Path $env:TEMP 'pinksheetsotc_fork_pids.txt'
 $logDir = Join-Path $env:TEMP 'pinksheetsotc_fork_logs'

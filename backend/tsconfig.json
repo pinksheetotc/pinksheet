@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target": "ESNext", "module": "ESNext", "moduleResolution": "Bundler", "lib": ["ESNext"],
+    "types": ["bun"], "strict": true, "noImplicitOverride": true, "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true, "resolveJsonModule": true, "esModuleInterop": true,
+    "allowImportingTsExtensions": true, "noEmit": true
+  },
+  "include": ["packages/*/src", "packages/*/test", "apps/*/src", "apps/*/test", "scripts/*.ts"],
+  "exclude": ["node_modules"]
+}

@@ -14,9 +14,9 @@ remappings = [
   "@openzeppelin/contracts-upgradeable/=lib/openzeppelin-contracts-upgradeable/contracts/",
   "forge-std/=lib/forge-std/src/",
 ]
-# The scripts read ../config/markets.json and write ../deployments/99901.json.
+# The scripts read ../backend/config/markets.json and write ../deployments/99901.json.
 fs_permissions = [
-  { access = "read", path = "../config" },
+  { access = "read", path = "../backend/config" },
   { access = "read-write", path = "../deployments" },
   { access = "read", path = "./test" },
 ]

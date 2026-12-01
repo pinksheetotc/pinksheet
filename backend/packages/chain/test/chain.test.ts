@@ -22,7 +22,7 @@ import {
 
 describe('market ids', () => {
   test('are salted and match the id the contracts computed on the fork', () => {
-    // Computed independently by the Solidity script (keccak256(abi.encode("plankton.mkt.v1", symbol, token))).
+    // Computed independently by the Solidity script (keccak256(abi.encode("pinksheets.mkt.v1", symbol, token))).
     expect(marketIdFor('AAPL', '0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9')).toBe(
       '0xa7ee273e3bde6fba91b0c7362bbcc83dc8fb25d278bacd6fb16d715fe2965178',
     );

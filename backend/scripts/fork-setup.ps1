@@ -13,7 +13,9 @@ param([switch]$Stop, [switch]$Local)
 # on the public RPC unless FORK_RPC_URL points at an archive RPC).
 
 $ErrorActionPreference = 'Continue'
-$root = Split-Path $PSScriptRoot -Parent
+$backend = Split-Path $PSScriptRoot -Parent
+$repo = Split-Path $backend -Parent
+$root = $backend
 if (-not $env:DEPLOYMENT_FILE) { $env:DEPLOYMENT_FILE = 'deployments/local.json' }   # test-chain addresses live in their own git-ignored file, never in the real deployments/99901.json
 $rpc = 'http://127.0.0.1:8545'
 $pidFile = Join-Path $env:TEMP 'anvil.pid'
@@ -51,7 +53,7 @@ if ($Local) {
   # The services batch their reads through Multicall3, which exists on the real chain but not on a plain one.
   & cast rpc anvil_setCode '0xcA11bde05977b3631167028862bE2a173976CA11' (Get-Content (Join-Path $PSScriptRoot 'multicall3.hex') -Raw).Trim() --rpc-url $rpc | Out-Null
   $mockKey = '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
-  Push-Location (Join-Path $root 'contracts')
+  Push-Location (Join-Path $repo 'contracts')
   $out = & forge create test/mocks/Mocks.sol:MockUSDC --rpc-url $rpc --private-key $mockKey --broadcast 2>&1 | Out-String
   Pop-Location
   if ($out -notmatch 'Deployed to: (0x[0-9a-fA-F]{40})') { throw "could not deploy the test USDC:`n$out" }
@@ -82,7 +84,7 @@ foreach ($a in '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266', '0x70997970C51812dc
 
 # --- 3. deploy and register markets
 $deployerKey = '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
-Push-Location (Join-Path $root 'contracts')
+Push-Location (Join-Path $repo 'contracts')
 $env:OWNER = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266'
 $env:GUARDIAN = $env:OWNER
 $env:TREASURY = '0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f'
@@ -99,10 +101,10 @@ Pop-Location
 'markets registered'
 
 # --- 4. empty the throwaway database
-$dbLine = if (Test-Path (Join-Path $root '.env')) { Select-String -Path (Join-Path $root '.env') -Pattern '^\s*DATABASE_URL=' | Select-Object -First 1 }
+$dbLine = if (Test-Path (Join-Path $backend '.env')) { Select-String -Path (Join-Path $backend '.env') -Pattern '^\s*DATABASE_URL=' | Select-Object -First 1 }
 if ($env:DATABASE_URL) {   # only ever the URL given to fork-up: never a database found in .env
   $env:FORK_DB_RESET = 'yes'
-  Push-Location $root
+  Push-Location $backend
   & bun run scripts/db-reset.ts 2>&1 | Where-Object { $_ -match 'emptied|refusing|Error|error' }
   Pop-Location
   Remove-Item Env:FORK_DB_RESET

@@ -52,6 +52,6 @@ for (const n of [1n, 999_999n, 500_000_000n, 123_456_789_012n]) for (const bps o
 
 const skewScale = caps.map((cap) => ({ cap: s(cap), expected: s(skewScaleE18(cap)) }));
 
-const out = resolve(import.meta.dir, '../contracts/test/vectors.json');
+const out = resolve(import.meta.dir, '../../contracts/test/vectors.json');
 writeFileSync(out, JSON.stringify({ skewFill, notional, pnl, fractionClose, fee, skewScale }, null, 1));
 console.log(`wrote ${out}: ${skewFill.length} skew, ${notional.length} notional, ${pnl.length} pnl, ${fractionClose.length} close, ${fee.length} fee`);

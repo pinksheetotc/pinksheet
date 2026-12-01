@@ -7,7 +7,7 @@ import {Exchange} from "../src/Exchange.sol";
 import {IMarkOracle} from "../src/interfaces/Interfaces.sol";
 import {MarketConfig, MarketState, SessionProfile} from "../src/ExchangeTypes.sol";
 
-/// @notice Registers every enabled market from ../config/markets.json on the oracle and the Exchange.
+/// @notice Registers every enabled market from ../backend/config/markets.json on the oracle and the Exchange.
 ///
 /// New markets are live as soon as this lands; on markets already listed, tightenings apply at once and loosenings wait 24h
 /// (then anyone can call Exchange.applyMarket):
@@ -112,22 +112,22 @@ contract ConfigureMarkets is Script {
         exchange = Exchange(vm.parseJsonAddress(dep, ".exchange"));
     }
 
-    /// 1% of the stock's average daily dollar volume, in USDC (6 decimals), from ../config/market-data.json.
+    /// 1% of the stock's average daily dollar volume, in USDC (6 decimals), from ../backend/config/market-data.json.
     /// Zero when the stock has no row, which leaves only the Counter-based caps. The mark service refuses opens on
-    /// markets with no data anyway (see packages/core eligibility).
+    /// markets with no data anyway (see backend/packages/core eligibility).
     function _absOiCap(string memory symbol) internal view returns (uint128) {
-        string memory json = vm.readFile("../config/market-data.json");
+        string memory json = vm.readFile("../backend/config/market-data.json");
         string memory key = string.concat(".", symbol, ".avgDailyDollarVolumeUsd");
         if (!vm.keyExists(json, key)) return 0;
         return uint128(vm.parseJsonUint(json, key) * 1e6 / 100);
     }
 
     function _isBeta() internal view returns (bool) {
-        return keccak256(bytes(vm.parseJsonString(vm.readFile("../config/markets.json"), ".rung"))) == keccak256("B0");
+        return keccak256(bytes(vm.parseJsonString(vm.readFile("../backend/config/markets.json"), ".rung"))) == keccak256("B0");
     }
 
     function _entries() internal view returns (Entry[] memory out) {
-        string memory json = vm.readFile("../config/markets.json");
+        string memory json = vm.readFile("../backend/config/markets.json");
         // Probe each index: parseJson on ".markets[*]" returns a bare value, not an array, when there is a single market.
         uint256 n;
         while (vm.keyExists(json, string.concat(".markets[", vm.toString(n), "].symbol"))) ++n;
@@ -151,8 +151,8 @@ contract ConfigureMarkets is Script {
             // this long, so it must not cover a whole day of a stuck feed.
             e.chainlinkMaxAgeSec = vm.keyExists(json, ageKey) ? uint32(vm.parseJsonUint(json, ageKey)) : 21_600;
             e.absOiCapUsdc = _absOiCap(e.symbol);
-            // Must match packages/chain marketIdFor().
-            e.id = keccak256(abi.encode("plankton.mkt.v1", e.symbol, e.stockToken));
+            // Must match backend/packages/chain marketIdFor().
+            e.id = keccak256(abi.encode("pinksheets.mkt.v1", e.symbol, e.stockToken));
             tmp[count++] = e;
         }
         out = new Entry[](count);

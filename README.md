@@ -19,15 +19,15 @@ The Elysium USDC contract does not expose `nonces`; the app uses ERC-20 approval
 
 | Path | Responsibility |
 | --- | --- |
-| `apps/api` | Quotes, account views, market data and read-only MCP API |
-| `apps/mark` | Market mark aggregation and optional on-chain publishing |
-| `apps/signer` | Isolated quote and mark signing services |
-| `apps/keeper` | Orders, liquidations and settlement actions |
-| `apps/indexer` | Contract event indexing into Postgres |
-| `packages/core` | Pricing, risk, market sessions and eligibility |
-| `packages/chain` | Elysium transaction client, read-only Robinhood client, ABIs and typed data |
-| `packages/db` | Postgres schema and migrations |
-| `packages/ingest` | Robinhood, SEC and Nasdaq market data inputs |
+| `backend/apps/api` | Quotes, account views, market data and read-only MCP API |
+| `backend/apps/mark` | Market mark aggregation and optional on-chain publishing |
+| `backend/apps/signer` | Isolated quote and mark signing services |
+| `backend/apps/keeper` | Orders, liquidations and settlement actions |
+| `backend/apps/indexer` | Contract event indexing into Postgres |
+| `backend/packages/core` | Pricing, risk, market sessions and eligibility |
+| `backend/packages/chain` | Elysium transaction client, read-only Robinhood client, ABIs and typed data |
+| `backend/packages/db` | Postgres schema and migrations |
+| `backend/packages/ingest` | Robinhood, SEC and Nasdaq market data inputs |
 | `contracts` | Solidity contracts and Foundry scripts |
 | `app` | Temporary frontend integration shell for the frontend developer |
 
@@ -49,18 +49,22 @@ Trade quotes include `approvalRequired` and return `permit: null`. Frontends sho
 
 ## Backend setup
 
-Needs Bun 1.4+, Foundry and Postgres. Copy `.env.example` to `.env` and `contracts/.env.example` to `contracts/.env`, then fill in the values needed for the services you are running. Both `.env` files are ignored by Git. The root file has the backend service settings; the contracts file has deployment addresses and the deployer key.
+Needs Bun 1.4+, Foundry and Postgres. Copy `backend/.env.example` to `backend/.env` and `contracts/.env.example` to `contracts/.env`, then fill in the values needed for the services you are running. Both `.env` files are ignored by Git. The backend file has service settings; the contracts file has deployment addresses and the deployer key.
 
 ```sh
+cd backend
 bun install
 cp .env.example .env
-cp contracts/.env.example contracts/.env
+cp ../contracts/.env.example ../contracts/.env
 bun run db:migrate
 ```
+
+The root Next.js placeholder has a separate `package.json`. Run `bun install` from the repository root to install it. Set `NEXT_PUBLIC_API_URL` in the root `.env` when wiring the frontend.
 
 Start services in separate shells:
 
 ```sh
+cd backend
 bun run dev:api
 bun run dev:mark
 bun run dev:signer
@@ -80,20 +84,21 @@ forge test
 
 Deployment reads `OWNER`, `GUARDIAN`, `TREASURY`, `MARK_SIGNERS`, and `QUOTE_SIGNERS`, and requires the deployer to pay HYPE gas. `Deploy.s.sol` refuses to deploy unless the chain ID is `99901` and the configured USDC address has contract code. The first deployment writes `deployments/99901.json`; the tracked example is `deployments/99901.example.json`.
 
-Configure the market list only after checking source token addresses, price availability, and market eligibility. The checked-in config is inherited from the Robinhood source and should be reviewed before a production listing.
+Configure the market list only after checking source token addresses, price availability, and market eligibility. The checked-in config is read from `backend/config/` and should be reviewed before a production listing.
 
 ## Frontend placeholder
 
-The root Next.js page is intentionally only an integration shell. The API exposes its current route behavior in `apps/api/src/index.ts`; the frontend developer can replace the shell with the product UI.
+The root Next.js page is intentionally only an integration shell. The API exposes its current route behavior in `backend/apps/api/src/index.ts`; the frontend developer can replace the shell with the product UI.
 
 ```sh
-bun run dev:web
+bun install
+bun run dev
 ```
 
 ## Local chain fork
 
-Windows developers can use `scripts/fork-setup.ps1` and `scripts/fork-stack.ps1` for a local Anvil fork of Elysium. The setup writes local contract addresses to the ignored `deployments/local.json`; it does not touch the main deployment file. See [the local fork notes](docs/local-fork.md).
+Windows developers can use `backend/scripts/fork-setup.ps1` and `backend/scripts/fork-stack.ps1` for a local Anvil fork of Elysium. The setup writes local contract addresses to the ignored `deployments/local.json`; it does not touch the main deployment file. See [the local fork notes](docs/local-fork.md).
 
 ## Git remotes
 
-`origin` targets the private deployment repository. Push private commits with `git push origin main`. `public-origin` targets the public project repository; `python3 scripts/sync-public.py` publishes a public-identity mirror to its `main` branch. Run the public sync after each private milestone push. Do not commit `.env` or deployment secrets.
+`origin` targets the private deployment repository. Push private commits with `git push origin main`. `public-origin` targets the public project repository; `python3 backend/scripts/sync-public.py` publishes a public-identity mirror to its `main` branch. Run the public sync after each private milestone push. Do not commit `.env` or deployment secrets.

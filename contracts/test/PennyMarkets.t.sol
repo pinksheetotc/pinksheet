@@ -8,7 +8,7 @@ import {IMarkOracle} from "../src/interfaces/Interfaces.sol";
 
 /// Markets Chainlink does not cover (most sub-$2B names): no on-chain fence, so every mark needs two signers.
 contract PennyMarketsTest is Base {
-    bytes32 internal constant PENNY = keccak256(abi.encode("plankton.mkt.v1", "RCAT", address(0xCA7)));
+    bytes32 internal constant PENNY = keccak256(abi.encode("pinksheets.mkt.v1", "RCAT", address(0xCA7)));
 
     function pennyOracleConfig() internal view returns (IMarkOracle.OracleConfig memory c) {
         c = oracleConfig();

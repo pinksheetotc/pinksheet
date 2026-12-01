@@ -4,13 +4,15 @@
 #
 # Why it exists: the local chain copies its state from Robinhood's public RPC as it needs it, and that RPC keeps only a limited
 # window of history. If actions start failing with "historical state ... is not available", the copy has gone stale. Run this
-# again whenever that happens. Then start the site with:  bun run dev:web   and open http://127.0.0.1:3000
+# again whenever that happens. Then start the site with:  (from repository root) bun run dev   and open http://127.0.0.1:3000
 param([string]$DatabaseUrl = '', [switch]$Fork)   # default: a self-contained chain that never expires; -Fork copies Elysium instead
 
 $ErrorActionPreference = 'Stop'
-$root = Split-Path $PSScriptRoot -Parent
+$backend = Split-Path $PSScriptRoot -Parent
+$repo = Split-Path $backend -Parent
+$root = $backend
 if (-not $env:DEPLOYMENT_FILE) { $env:DEPLOYMENT_FILE = 'deployments/local.json' }   # test-chain addresses live in their own git-ignored file, never in the real deployments/99901.json
-Set-Location $root
+Set-Location $backend
 if ($DatabaseUrl) { $env:DATABASE_URL = $DatabaseUrl }
 
 '1/5 stopping anything left over'
@@ -41,5 +43,5 @@ $ErrorActionPreference = 'Continue'
 if ($LASTEXITCODE -ne 0) { throw 'the end-to-end check failed (see the message above)' }
 
 ''
-'READY. Start the site with:  bun run dev:web   then open http://127.0.0.1:3000'
+'READY. Start the site with:  (from repository root) bun run dev   then open http://127.0.0.1:3000'
 'This is a self-contained chain: it does not expire. Run this script again for a clean slate.'

@@ -34,7 +34,8 @@ const newRunner = (env: Record<string, string> = {}) => {
   const base = loadEnv();
   const { markets } = loadMarkets();
   const { calendar } = loadCalendar();
-  return new MarkRunner({ env: { ...base, ...env } as typeof base, markets, calendar, client: {} as never, sink: { onDecision() {} }, log: pino({ level: 'silent' }) });
+  const client = {} as never;
+  return new MarkRunner({ env: { ...base, ...env } as typeof base, markets, calendar, client, sourceClient: client, sink: { onDecision() {} }, log: pino({ level: 'silent' }) });
 };
 
 beforeEach(() => {

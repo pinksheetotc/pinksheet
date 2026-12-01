@@ -830,7 +830,7 @@ contract ExchangeTest is Base {
     }
 
     function test_aNewListingTradesStraightAway() public {
-        bytes32 id2 = keccak256(abi.encode("plankton.mkt.v1", "NEW", address(0xBEEF)));
+        bytes32 id2 = keccak256(abi.encode("pinksheets.mkt.v1", "NEW", address(0xBEEF)));
         vm.startPrank(owner);
         oracle.scheduleConfig(id2, oracleConfig());
         exchange.scheduleMarket(id2, marketConfig());

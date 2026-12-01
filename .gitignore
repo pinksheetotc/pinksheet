@@ -14,7 +14,7 @@ contracts/cache/
 contracts/broadcast/
 contracts/broadcast/**
 deployments/local.json
-config/market-data.live.json
+backend/config/market-data.live.json
 .DS_Store
 *.pem
 .vercel

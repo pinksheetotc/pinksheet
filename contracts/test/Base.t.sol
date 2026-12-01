@@ -46,7 +46,7 @@ abstract contract Base is Test {
     PayoutDesk internal desk;
     FeeRouter internal router;
 
-    bytes32 internal constant ID = keccak256(abi.encode("plankton.mkt.v1", "TEST", address(0xBEEF)));
+    bytes32 internal constant ID = keccak256(abi.encode("pinksheets.mkt.v1", "TEST", address(0xBEEF)));
     uint256 internal constant PRICE = 100e18;
     uint64 internal seq;
     /// Market the helpers below act on. Tests with a second market point it there.

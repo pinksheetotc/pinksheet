@@ -36,7 +36,7 @@ export function loadDeployment() {
   // never overwrite the real deployments/99901.json. Unset, it is the real one.
   const file = process.env.DEPLOYMENT_FILE || 'deployments/99901.json';
   try {
-    return deploymentFile.parse(readJson('../' + file));
+    return deploymentFile.parse(readJson('../../' + file));
   } catch (err) {
     throw new Error(`${file} is missing or invalid (deploy the contracts first): ${(err as Error).message}`);
   }
