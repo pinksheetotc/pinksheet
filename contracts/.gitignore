@@ -3,4 +3,6 @@ cache/
 broadcast/
 .env
 .deployer-key
+.publisher-key
+.keeper-key
 .signer-keys/
