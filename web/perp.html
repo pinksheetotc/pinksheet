@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f5f3"><meta name="description" content="Trade micro-cap perpetuals against the Counter, settled in USDC.">
+<title>Perps Terminal · PinkSheetsOTC</title><link rel="icon" href="/assets/mark.webp">
+<script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/desk-finish.css"><link rel="stylesheet" href="/perp.css"><link rel="stylesheet" href="/order-review.css"><link rel="stylesheet" href="/perp-context.css"><link rel="stylesheet" href="/live.css">
+<script type="module" src="/perp.js"></script>
+</head>
+<body class="desk-app term-app">
+<a href="#terminal" class="sr-only focus-skip">Skip to terminal</a>
+<header class="term-nav"><div class="nav-in">
+<a class="brand" href="/" aria-label="PinkSheetsOTC home"><img src="/assets/mark.webp" alt="">PinkSheets<span>OTC</span></a>
+<nav aria-label="Main navigation"><a id="back-markets" href="/dashboard">Market Watch</a><a href="#terminal" aria-current="page">Perps terminal</a><a href="/dashboard?view=saved">Watchlist</a></nav>
+<button type="button" class="minor-button wallet-button" id="wallet-button">Connect wallet</button>
+<button type="button" data-theme-toggle aria-label="Dark mode"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.3 15.3A8.4 8.4 0 0 1 8.7 4.7 8.5 8.5 0 1 0 19.3 15.3Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.7"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg></button></div></header>
+<p class="data-banner" id="loading-note" role="status">Loading live market…</p>
+<main id="terminal" class="terminal">
+<h1 class="sr-only" id="terminal-title">Perps terminal</h1>
+<section class="instrument plate" aria-label="Instrument overview">
+<div class="instrument-main"><button id="instrument-picker" type="button" aria-haspopup="dialog"><img id="symbol-logo" alt="" width="44" height="44"><span><span class="pair"><b id="ticker-name"></b><em>/ USDC</em></span><span id="issuer-name"></span></span><span class="chev" aria-hidden="true">⌄</span></button><button id="terminal-save" type="button" aria-label="Save issuer to watchlist" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.6 6.2.9-4.5 4.4 1.1 6.1-5.6-2.9-5.6 2.9 1.1-6.1L3 9.5l6.2-.9Z"/></svg></button></div>
+<dl class="instrument-metrics"><div><dt>Mark price</dt><dd id="instrument-mark">—</dd></div><div><dt>Session change</dt><dd id="instrument-day">—</dd></div><div><dt>Session volume</dt><dd id="instrument-vol">—</dd></div><div><dt>Reference tier</dt><dd><a id="tier-source" target="_blank" rel="noopener noreferrer">—</a></dd></div></dl></section>
+<div class="workspace">
+<section class="plate chart-panel" id="chart-panel"><header class="panel-title"><h2>Price chart</h2><button id="expand-chart" class="icon-control" title="Expand chart" aria-label="Expand chart" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button></header>
+<div class="chart-toolbar"><div class="control-group" aria-label="Chart period"><button data-range="1D" aria-pressed="true">1D</button><button data-range="5D">5D</button><button data-range="1M">1M</button><button data-range="3M">3M</button><button data-range="1Y">1Y</button></div><div class="chart-style" aria-label="Chart style"><button data-chart-type="candles" title="Candlesticks" aria-label="Candlesticks" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v4m0 9v5M16 4v7m0 7v3"/><rect x="4.5" y="7" width="5" height="9" rx="1"/><rect x="13.5" y="11" width="5" height="7" rx="1"/></svg></button><button data-chart-type="line" title="Line chart" aria-label="Line chart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 5-6 4 3 8-9"/></svg></button></div></div>
+<div class="plot-heading"><span id="chart-contract"></span><span class="sim-chip">Stock data</span></div><div id="candle-readout" class="candle-readout" aria-live="off"></div>
+<svg id="price-chart" role="img" tabindex="0" aria-label="Price candles and volume. Use the arrow keys to inspect a bar."></svg>
+<div class="chart-bottom"><span class="session-clock" id="chart-timing"></span></div></section>
+<section class="plate tape-panel"><header class="panel-title"><h2>Mark tape</h2><span class="sim-chip">Live</span></header>
+<div class="tape-label"><span>Time <small>UTC</small></span><span>Mark <small>USD</small></span><span>Change</span></div><ol id="tape-list"></ol><div class="tape-foot">Mark updates this browser has seen</div></section>
+<section class="plate ticket-panel" aria-labelledby="ticket-title"><header class="panel-title"><h2 id="ticket-title">Order ticket</h2><span class="sim-chip">Live</span></header>
+<form id="order-form" novalidate><div class="order-kind"><div class="execution-tabs" role="group" aria-label="Order type"><button type="button" data-order-type="market" aria-pressed="true">Market</button><button type="button" data-order-type="limit" aria-pressed="false">Limit</button></div><span>Isolated margin</span></div><div class="direction"><button data-side="long" type="button" aria-pressed="true"><span aria-hidden="true">↗</span> Long</button><button data-side="short" type="button" aria-pressed="false"><span aria-hidden="true">↘</span> Short</button></div>
+<div id="limit-row" class="conditional-price" hidden><label for="limit-price">Limit price <span>USD</span></label><input id="limit-price" type="number" min="0" step="any" inputmode="decimal" aria-describedby="ticket-error"></div>
+<div class="available-line"><label for="paper-margin">Margin</label><span>Available <b id="ticket-available">—</b></span></div><div class="amount-input"><input id="paper-margin" type="number" min=".01" step="any" value="100" inputmode="decimal" required aria-describedby="ticket-error"><span>USDC</span></div>
+<div class="quick-sizes" aria-label="Fraction of available margin"><button type="button" data-pct=".1">10%</button><button type="button" data-pct=".25">25%</button><button type="button" data-pct=".5">50%</button><button type="button" data-pct="1">Max</button></div>
+<div class="leverage-line"><label for="leverage">Leverage</label><select id="leverage"><option value="1">1×</option><option value="2">2×</option></select></div>
+<button type="button" id="protection-toggle" aria-expanded="false" aria-controls="protection-fields"><span>Take profit / Stop loss</span><span aria-hidden="true">+</span></button>
+<div id="protection-fields" class="protection-fields" hidden><label>Take profit <span>USD</span><input id="take-profit" type="number" min="0" step="any" inputmode="decimal" placeholder="Optional"></label><label>Stop loss <span>USD</span><input id="stop-loss" type="number" min="0" step="any" inputmode="decimal" placeholder="Optional"></label></div>
+<dl class="ticket-facts"><div><dt id="preview-entry-label">Est. entry</dt><dd id="preview-mark">—</dd></div><div><dt>Position size</dt><dd id="preview-size">—</dd></div><div><dt>Notional</dt><dd id="preview-notional">—</dd></div><div><dt>Opening fee <span id="fee-rate">—</span></dt><dd id="preview-fee">—</dd></div><div><dt>Est. liquidation</dt><dd id="preview-liquidation">—</dd></div></dl>
+<p id="ticket-error" role="status" hidden></p><button id="paper-submit" type="submit">Review long</button><p class="local-note">Orders settle in USDC. You approve each one in your wallet.</p></form></section>
+</div>
+<section class="plate activity" id="paper-activity" tabindex="-1"><header class="panel-title"><div class="activity-tabs"><button data-activity="positions" aria-pressed="true">Positions <b id="position-count">0</b></button><button data-activity="orders" aria-pressed="false">Open orders <b id="order-count">0</b></button><button data-activity="history" aria-pressed="false">Closed history <b id="history-count">0</b></button></div><dl class="equity"><dt>Account equity</dt><dd id="equity-value">—</dd></dl></header><div id="position-list"></div><p class="sr-only" id="activity-status" aria-live="polite"></p></section>
+<footer class="term-footer"><span><i></i> USDC settlement</span><a id="issuer-research" href="/dashboard">Issuer research ↗</a></footer>
+</main>
+<dialog class="review-sheet" id="order-review" aria-labelledby="review-title">
+<div class="review-top"><div class="review-instrument"><img id="review-logo" alt="" width="38" height="38"><div><strong id="review-symbol"></strong><span id="review-company"></span></div></div><button id="review-dismiss" type="button" aria-label="Close order review">×</button></div>
+<div class="review-content"><div class="review-heading"><p id="review-kicker"></p><h2 id="review-title" tabindex="-1">Review order</h2></div>
+<div id="close-fraction-field" class="fraction-line" hidden><label for="close-fraction">Position to close</label><select id="close-fraction"><option value="0.25">25%</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100% · Full position</option></select></div>
+<div id="amount-field" class="fraction-line" hidden><label for="amount-input">Amount <span>USDC</span></label><input id="amount-input" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00"></div>
+<div id="edit-protection-fields" class="protection-fields" hidden><label>Take profit <span>USD</span><input id="edit-take-profit" type="number" min="0" step="any" inputmode="decimal" placeholder="None"></label><label>Stop loss <span>USD</span><input id="edit-stop-loss" type="number" min="0" step="any" inputmode="decimal" placeholder="None"></label></div>
+<dl id="review-lines"></dl><p id="review-notice" role="status" hidden></p></div>
+<div class="review-footer"><button type="button" id="review-back">Back to edit</button><button type="button" id="confirm-paper">Confirm order</button><a href="#paper-activity" id="receipt-activity" hidden>View positions</a></div></dialog>
+<dialog id="market-picker" aria-labelledby="picker-heading"><header><h2 id="picker-heading">Select a market</h2><button type="button" id="picker-close" aria-label="Close market selector">×</button></header><p id="picker-error" hidden>This market is not listed on the exchange.</p><label class="sr-only" for="picker-search">Search ticker or company</label><input id="picker-search" type="search" placeholder="Search ticker or company"><div id="market-options"></div><a href="/dashboard">Back to Market Watch</a></dialog>
+</body></html>

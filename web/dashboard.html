@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101012" />
+    <title>Market Watch · PinkSheetsOTC</title>
+    <meta
+      name="description"
+      content="Live marks and session data for every listed perpetual market, with a local watchlist, in PinkSheetsOTC Market Watch."
+    />
+    <link rel="icon" href="/assets/mark.webp" />
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/dashboard.css" />
+    <link rel="stylesheet" href="/theme.css" />
+    <link rel="stylesheet" href="/desk-finish.css" />
+    <link rel="stylesheet" href="/live.css" />
+    <script type="module" src="/house-book.js"></script>
+    <script type="module" src="/dashboard.js"></script>
+  </head>
+  <body class="desk-app">
+    <a class="skip" href="#markets">Skip to markets</a>
+    <header class="desk-nav">
+      <div class="desk-container desk-nav-row">
+        <a class="brand" href="/" aria-label="PinkSheetsOTC home"
+          ><img src="/assets/mark.webp" alt="" />PinkSheets<span>OTC</span></a
+        >
+        <nav aria-label="Dashboard navigation">
+          <a href="/">Overview</a
+          ><a id="nav-markets" href="/dashboard" aria-current="page">Markets</a
+          ><a id="nav-saved" href="/dashboard?view=saved">Watchlist</a>
+        </nav>
+        <button type="button" class="source-button" id="data-status">
+          <i class="dot"></i> Live data
+        </button>
+        <button type="button" data-theme-toggle aria-label="Dark mode" aria-pressed="false"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.3 15.3A8.4 8.4 0 0 1 8.7 4.7 8.5 8.5 0 1 0 19.3 15.3Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.7"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg></button>
+      </div>
+    </header>
+    <p class="data-banner" id="loading-note" role="status">Loading live markets…</p>
+    <main id="markets">
+      <section class="summary-band">
+        <div class="desk-container summary-row">
+          <div class="desk-identity">
+            <h1>Market Watch</h1>
+            <p>Micro-cap equity research desk</p>
+          </div>
+          <dl class="metrics">
+            <div>
+              <dt>Markets</dt>
+              <dd id="metric-names">—</dd>
+            </div>
+            <div>
+              <dt>Advancing</dt>
+              <dd id="metric-up">—</dd>
+            </div>
+            <div>
+              <dt>Declining</dt>
+              <dd id="metric-down">—</dd>
+            </div>
+            <div>
+              <dt>Share volume</dt>
+              <dd id="metric-volume">—</dd>
+            </div>
+            <div>
+              <dt>Watchlist</dt>
+              <dd id="metric-saved">—</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+      <div class="desk-container desk-work">
+        <aside class="book-strip">
+          <div class="book-name">
+            <img src="/assets/quote-roll.webp" alt="" />
+            <div>
+              <h2>The Counter</h2>
+              <p>Liquidity pool</p>
+            </div>
+          </div>
+          <dl>
+            <dt>Pool value</dt>
+            <dd id="counter-nav">—</dd>
+          </dl>
+          <dl>
+            <dt>Listing rule</dt>
+            <dd id="listing-rule">—</dd>
+          </dl>
+          <button type="button" class="minor-button" id="open-house">Explore rules ↗</button>
+        </aside>
+        <section class="desk-panel" aria-labelledby="list-heading">
+        <div class="desk-heading">
+          <h2 id="list-heading">Market sheet</h2>
+          <div class="segmented" aria-label="Market views">
+            <button data-view="all" aria-pressed="true">All names</button
+            ><button data-view="movers" aria-pressed="false">Movers</button
+            ><button data-view="saved" aria-pressed="false">Watchlist</button>
+          </div>
+        </div>
+        <div class="tools-row">
+          <label class="market-search"
+            ><span aria-hidden="true">⌕</span
+            ><span class="sr-only">Search ticker or company</span
+            ><input
+              id="market-search"
+              maxlength="80"
+              type="search"
+              placeholder="Search ticker or company"
+          /></label>
+          <div class="filters">
+            <select id="tier" aria-label="Filter by class">
+              <option value="">All classes</option>
+              <option>Micro</option>
+              <option>Small</option><option>Smid</option><option>Index</option>
+            </select>
+            <details class="filter-box">
+              <summary>Filters</summary>
+              <div class="filter-menu">
+                <label
+                  >Maximum price (USD)<input
+                    type="number"
+                    id="price"
+                    min="0"
+                    step="any"
+                    placeholder="Any price" /></label
+                ><label
+                  >Minimum share volume<input
+                    id="volume"
+                    type="number"
+                    min="0"
+                    step="1"
+                    placeholder="Any volume" /></label
+                ><button type="button" class="minor-button" id="clear">
+                  Clear filters
+                </button>
+              </div>
+            </details>
+          </div>
+        </div>
+        <div class="table-frame">
+          <table>
+            <thead>
+              <tr>
+                <th class="save-col"><span class="sr-only">Save</span></th>
+                <th scope="col"><button data-sort="name">Security</button></th>
+                <th scope="col" class="tier-col">Class</th>
+                <th scope="col">
+                  <button data-sort="last">Last price</button>
+                </th>
+                <th scope="col">
+                  <button data-sort="daily">Session change</button>
+                </th>
+                <th scope="col" class="five-col">
+                  <button data-sort="five">From 52W high</button>
+                </th>
+                <th scope="col" class="vol-col">
+                  <button data-sort="volume">Volume</button>
+                </th>
+                <th><span class="sr-only">Details</span></th>
+              </tr>
+            </thead>
+            <tbody id="market-rows"></tbody>
+          </table>
+          <div id="empty" class="empty" hidden>
+            <h3>No matching names</h3>
+            <p></p>
+            <button class="minor-button" type="button" id="reset-view">
+              Show all names
+            </button>
+          </div>
+        </div>
+        <div class="table-note">
+          <span id="result-count" aria-live="polite"></span
+          ><span>Live marks · Elysium markets</span>
+        </div>
+        </section>
+      </div>
+    </main>
+    <footer class="desk-container desk-footer">
+      <p>
+        Market Watch is for research. Open a market's perps terminal to trade.
+      </p>
+      <a href="/#features">Protocol overview ↗</a>
+    </footer>
+    <dialog id="detail-dialog" aria-labelledby="detail-name">
+      <div class="dialog-top">
+        <small>MARKET RESEARCH</small
+        ><button class="close-dialog" aria-label="Close details" type="button">
+          ×
+        </button>
+      </div>
+      <h2 id="detail-name"></h2>
+      <p id="detail-meta"></p>
+      <div class="detail-price">
+        <strong id="detail-price"></strong><span id="detail-change"></span>
+      </div>
+      <dl class="detail-facts">
+        <div>
+          <dt>From 52-week high</dt>
+          <dd id="detail-five"></dd>
+        </div>
+        <div>
+          <dt>Share volume</dt>
+          <dd id="detail-volume"></dd>
+        </div>
+        <div>
+          <dt>Market cap</dt>
+          <dd id="detail-cap"></dd>
+        </div>
+        <div>
+          <dt>52-week range</dt>
+          <dd id="detail-range"></dd>
+        </div>
+      </dl>
+      <div class="chart-ranges" role="group" aria-label="Chart time range">
+        <button data-range="1D">1D</button><button data-range="5D">5D</button
+        ><button data-range="1M">1M</button><button data-range="3M">3M</button
+        ><button data-range="1Y">1Y</button>
+      </div>
+      <div class="chart-wrap">
+        <svg
+          id="chart"
+          viewBox="0 0 600 202"
+          role="img"
+          aria-label="Price line built from live marks by period"
+        ></svg>
+      </div>
+      <output id="chart-value" aria-live="off"></output>
+      <div class="chart-meta">
+        <span id="chart-start"></span><span id="chart-end"></span>
+      </div>
+      <div class="detail-bottom">
+        <p>Real price history · public stock quotes</p>
+        <button id="detail-save" class="minor-button"></button>
+      </div>
+    </dialog>
+    <dialog id="house-dialog" aria-labelledby="house-title">
+      <div class="dialog-top"><small>THE COUNTER</small><button class="close-dialog" type="button" aria-label="Close the Counter">×</button></div>
+      <h2 id="house-title">The Counter</h2>
+      <p>One liquidity pool takes the other side of every trade. Fees and trader losses accrue to it; trader profits are paid from it. Everything below is read live from the contracts.</p>
+      <div class="rule-tabs" role="group" aria-label="Counter views">
+        <button type="button" data-book="eligibility" aria-pressed="true">Listing rules</button>
+        <button type="button" data-book="limits" aria-pressed="false">Pool</button>
+        <button type="button" data-book="pricing" aria-pressed="false">Pricing</button>
+      </div>
+      <section id="book-eligibility" aria-label="Listing rule">
+        <ul class="rule-list" id="rule-list"></ul>
+        <ul class="rule-list" id="eligibility-list"></ul>
+      </section>
+      <section id="book-limits" aria-label="The Counter pool" hidden>
+        <dl class="limit-outputs" aria-live="polite">
+          <div><dt>Pool value (NAV)</dt><dd id="book-nav">—</dd></div>
+          <div><dt>Cash</dt><dd id="book-cash">—</dd></div>
+          <div><dt>Free cash</dt><dd id="book-free">—</dd></div>
+          <div><dt>Share price</dt><dd id="book-share">—</dd></div>
+          <div><dt>Withdrawals</dt><dd id="book-state">—</dd></div>
+        </dl><p id="cap-basis"></p>
+      </section>
+      <section id="book-pricing" aria-label="Price sources" hidden>
+        <ul class="rule-list">
+          <li><b>Sources</b><span>Chainlink equity feeds where one exists, and public stock quotes. A mark is published only when two fresh sources agree.</span></li>
+          <li><b>Signing</b><span>Marks are signed by separate keys. A market with no Chainlink feed needs a quorum of signers for every mark.</span></li>
+          <li><b>On-chain bounds</b><span>The contract rejects a mark that jumps too far, is stale, or sits outside its band. A circuit breaker stops new positions.</span></li>
+          <li><b>Off-session</b><span>The mark is held near the last regular-session price. Leverage and ticket size shrink and spreads widen.</span></li>
+          <li><b>Exits</b><span>Closing is never blocked. closeAtMark exits at the on-chain mark with no backend at all.</span></li>
+        </ul>
+      </section>
+    </dialog>
+    <dialog id="source-dialog" aria-labelledby="data-title">
+      <div class="dialog-top">
+        <small>DATA SOURCE</small
+        ><button
+          class="close-dialog"
+          aria-label="Close data source"
+          type="button"
+        >
+          ×
+        </button>
+      </div>
+      <h2 id="data-title">Data sources</h2>
+      <p>
+        Marks are read from the exchange's on-chain price feed on Elysium through its API. Session change, volume, market cap and the 52-week range come from public stock quotes. Company names and tickers identify the listed Stock Tokens. Your watchlist is stored in this browser.
+      </p>
+      <p class="source-status" id="source-status"><i class="dot"></i> Connecting…</p>
+      <ul class="rule-list" id="service-list" aria-label="Price service status"></ul>
+    </dialog>
+  </body>
+</html>

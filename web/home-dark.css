@@ -1,0 +1,73 @@
+/* Foreground roles use the native theme variables. White on photography stays white. */
+html[data-theme=dark] body {
+  color-scheme:dark; background:#181619!important;
+  --token-a5c7bd1d-c56a-450d-8aab-56257adb1b44:#181619;
+  --token-4850512a-e761-451a-a234-19600b03eadf:#201d21;
+  --token-1037d4e8-f2a9-4422-b2f4-4a92970b6634:#302a30;
+  --token-c7b05702-f4f7-4d3f-be76-7f336e408407:#383038;
+  --token-a43626ba-e8f2-4c30-9dcd-7e7f2a2a4980:#2a242a;
+  --token-b156b468-e133-4a1d-926e-73ee8bf23567:#4c434b;
+  --token-bdd99780-780a-4700-97c2-26a43076888b:#61515b;
+  --token-0406063f-fbb3-4360-9e22-b9a35ca0ebd2:#f4eef1;
+  --token-efd6fee8-75ca-4fdf-9ffc-10df17ce2524:#f6edf3;
+  --token-d04be829-fbab-4d57-b008-5dad0519a4c0:#f7eff4;
+  --token-ebdcf27b-5374-45a2-adf6-1084fe566bd2:#c7bcc4;
+  --token-10b8e710-cb97-4c77-b58b-cfc21390c8cf:#b9aeb6;
+  --token-421e20c4-0040-4023-a28d-103276930f09:#d9cdd5;
+  --token-9587f963-08d9-410a-9bc4-12f94cb7ba87:#e997c6;
+}
+html[data-theme=dark] #main>div, html[data-theme=dark] #main nav {background-color:#181619!important}
+html[data-theme=dark] #main img[src*="bw-000.png"],html[data-theme=dark] #main img[src*="bw-082.png"]{content:url('/assets/bw-169.png')}
+html[data-theme=dark] #main [data-framer-name="Message Container"] {--token-7e9f5bd6-3089-4df5-ab6f-4b95b2807a21:#322a32;--token-25bfd38a-c33b-4257-9291-757057354181:#352b33}
+html[data-theme=dark] #main textarea{color:#f9f3f7!important;caret-color:#fcb5d9!important}
+html[data-theme=dark] #main [data-framer-name="Message Container"] textarea::placeholder{color:#dfcdd9!important}
+html[data-theme=dark] #main [data-framer-name="Section-Stats"] .framer-rskrys p{color:#f5e6ee!important}
+html[data-theme=dark] #main nav [data-framer-name*=Button]{--token-9587f963-08d9-410a-9bc4-12f94cb7ba87:#9d366f}
+html[data-theme=dark] #main [data-framer-name="Hero"]{--token-1037d4e8-f2a9-4422-b2f4-4a92970b6634:#f5e7f1}
+html[data-theme=dark] #main img[src*="bw-013."],html[data-theme=dark] #main img[src*="bw-014."],html[data-theme=dark] #main img[src*="bw-015."],html[data-theme=dark] #main img[src*="bw-016."],html[data-theme=dark] #main img[src*="bw-017."],html[data-theme=dark] #main img[src*="bw-018."],html[data-theme=dark] #main img[src*="bw-019."],html[data-theme=dark] #main img[src*="bw-020."],html[data-theme=dark] #main img[src*="bw-021."],html[data-theme=dark] #main img[src*="bw-022."],html[data-theme=dark] #main img[src*="bw-023."]{filter:brightness(1.9)}
+html[data-theme=dark] #main .ps-dark-surface{background-color:#2b252b!important}
+html[data-theme=dark] #main .ps-dark-text{color:#f5ecf2!important}
+html[data-theme=dark] #main .ps-dark-secondary{color:#cfc3cb!important}
+html[data-theme=dark] #main .ps-dark-line{--border-color:#4d434a!important}
+[hidden]{display:none!important}
+
+/* Preserve the dark hero's ink, input material and current-page affordance. */
+html[data-theme=dark] #main .framer-1l49f2f p{color:#ffeff9!important}
+html[data-theme=dark] #main .framer-ohcc0z{background-color:#532640!important}
+html[data-theme=dark] #main .framer-EMLad{background-color:#632948!important}
+html[data-theme=dark] #main nav [data-framer-name="Active"] p{color:#f6aad6!important}
+html[data-theme=dark] #main nav [data-framer-name="Active"]{--border-color:#9b6283!important}
+
+html[data-theme=dark] #main nav .framer-mcxHl [data-framer-name="Line"]{background-color:#f8e9f2!important}
+
+/* Illustrated plates */
+html[data-theme=dark] #main img[src*="bw-025.png"] { content:url("/assets/plate-dark-025.webp"); }
+html[data-theme=dark] #main img[src*="bw-026.png"] { content:url("/assets/plate-dark-026.webp"); }
+html[data-theme=dark] #main img[src*="bw-027.png"] { content:url("/assets/plate-dark-027.webp"); }
+html[data-theme=dark] #main img[src*="bw-044.png"] { content:url("/assets/plate-dark-044.webp"); }
+html[data-theme=dark] #main img[src*="bw-048.png"] { content:url("/assets/plate-dark-048.webp"); }
+html[data-theme=dark] #main img[src*="bw-050.png"] { content:url("/assets/plate-dark-050.webp"); }
+html[data-theme=dark] #main img[src*="bw-056.png"] { content:url("/assets/plate-dark-056.webp"); }
+html[data-theme=dark] #main img[src*="bw-061.png"] { content:url("/assets/plate-dark-061.webp"); }
+html[data-theme=dark] #main img[src*="bw-062.png"] { content:url("/assets/plate-dark-062.webp"); }
+html[data-theme=dark] #main img[src*="bw-063.png"] { content:url("/assets/plate-dark-063.webp"); }
+html[data-theme=dark] #main img[src*="bw-067.png"] { content:url("/assets/plate-dark-067.webp"); }
+html[data-theme=dark] #main img[src*="bw-068.png"] { content:url("/assets/plate-dark-068.webp"); }
+html[data-theme=dark] #main img[src*="bw-070.png"] { content:url("/assets/plate-dark-070.webp"); }
+html[data-theme=dark] #main img[src*="bw-071.png"] { content:url("/assets/plate-dark-071.webp"); }
+html[data-theme=dark] #main img[src*="bw-077.png"] { content:url("/assets/plate-dark-077.webp"); }
+html[data-theme=dark] #main img[src*="bw-078.png"] { content:url("/assets/plate-dark-078.webp"); }
+html[data-theme=dark] #main img[src*="bw-079.png"] { content:url("/assets/plate-dark-079.webp"); }
+html[data-theme=dark] #main img[src*="bw-080.png"] { content:url("/assets/plate-dark-080.webp"); }
+html[data-theme=dark] #main img[src*="bw-081.png"] { content:url("/assets/plate-dark-081.webp"); }
+html[data-theme=dark] #main img[src*="bw-086.png"] { content:url("/assets/plate-dark-086.webp"); }
+html[data-theme=dark] #main img[src*="bw-088.png"] { content:url("/assets/plate-dark-088.webp"); }
+html[data-theme=dark] #main img[src*="bw-089.png"] { content:url("/assets/plate-dark-089.webp"); }
+html[data-theme=dark] #main img[src*="bw-091.png"] { content:url("/assets/plate-dark-091.webp"); }
+html[data-theme=dark] #main img[src*="bw-093.png"] { content:url("/assets/plate-dark-093.webp"); }
+html[data-theme=dark] #main img[src*="bw-094.png"] { content:url("/assets/plate-dark-094.webp"); }
+html[data-theme=dark] #main img[src*="bw-095.png"] { content:url("/assets/plate-dark-095.webp"); }
+html[data-theme=dark] #main img[src*="bw-103.png"] { content:url("/assets/plate-dark-103.webp"); }
+html[data-theme=dark] #main img[src*="bw-105.png"] { content:url("/assets/plate-dark-105.webp"); }
+html[data-theme=dark] #main img[src*="bw-106.png"] { content:url("/assets/plate-dark-106.webp"); }
+html[data-theme=dark] #main img[src*="bw-107.png"] { content:url("/assets/plate-dark-107.webp"); }
