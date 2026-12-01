@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { buildCalendar, type CalendarDay } from '@plankton/core';
+import { buildCalendar, type CalendarDay } from '@pinksheetsotc/core';
 import { marketEvents, wantsEvent } from '../src/market-events.ts';
 
 const day = (d: string): CalendarDay => ({ day: d, holiday: false, earlyClose: false, openEt: '09:30', closeEt: '16:00' });

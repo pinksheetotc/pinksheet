@@ -1,6 +1,6 @@
 import type { Logger } from 'pino';
 import { BaseError, ContractFunctionRevertedError, type Address, type Hex } from 'viem';
-import { acquireLease, eq, orders, type Db } from '@plankton/db';
+import { acquireLease, eq, orders, type Db } from '@pinksheetsotc/db';
 import {
   chainTimeSec,
   exchangeAbi,
@@ -13,8 +13,8 @@ import {
   type AttestationMsg,
   type ChainClient,
   type Deployment,
-} from '@plankton/chain';
-import { shouldPublish, type MarkDecision, type Status } from '@plankton/core';
+} from '@pinksheetsotc/chain';
+import { shouldPublish, type MarkDecision, type Status } from '@pinksheetsotc/core';
 import { z } from 'zod';
 import type { MarkSink } from './runner.ts';
 
@@ -213,7 +213,7 @@ export class Publisher implements MarkSink {
 
     // Scheduled publishes do not block on the receipt; an on-demand one (`wait`) does, so the quote that follows sees it.
     const landed = this.d.client
-      // Robinhood Chain makes a block every ~0.1 s; viem's default 4 s poll would add seconds to every on-demand quote.
+      // Elysium makes a block every ~0.1 s; viem's default 4 s poll would add seconds to every on-demand quote.
       .waitForTransactionReceipt({ hash, timeout: 60_000, pollingInterval: 250 })
       .then((r) => {
         if (r.status === 'success') return true;

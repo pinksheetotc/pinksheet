@@ -1,4 +1,4 @@
-import { BPS, E18, abs, bpsOf, clamp0, e18ToUsdg, min, usdgToE18 } from './units.ts';
+import { BPS, E18, abs, bpsOf, clamp0, e18ToUsdc, min, usdcToE18 } from './units.ts';
 import type { MarketClass } from './types.ts';
 
 // --- cap ladder (Overview section 7.1) ---
@@ -31,43 +31,43 @@ export const netSkewBpsFromBudget = (gapBudgetBps: number, stressGapBps: number)
   Math.floor((gapBudgetBps * 10_000) / stressGapBps);
 
 export interface MarketCaps {
-  netSkewUsdg: bigint;
-  grossOiUsdg: bigint;
-  positionUsdg: bigint;
-  totalNetUsdg: bigint;
+  netSkewUsdc: bigint;
+  grossOiUsdc: bigint;
+  positionUsdc: bigint;
+  totalNetUsdc: bigint;
 }
 
-/** V is Counter NAV in USDG. absOiCapUsdg is 1% of the underlying's 20-day dollar ADV, written daily. */
-export function marketCaps(navUsdg: bigint, p: RungParams, absOiCapUsdg?: bigint): MarketCaps {
-  const gross = bpsOf(navUsdg, p.grossOiBps);
+/** V is Counter NAV in USDC. absOiCapUsdc is 1% of the underlying's 20-day dollar ADV, written daily. */
+export function marketCaps(navUsdc: bigint, p: RungParams, absOiCapUsdc?: bigint): MarketCaps {
+  const gross = bpsOf(navUsdc, p.grossOiBps);
   return {
-    netSkewUsdg: bpsOf(navUsdg, p.netSkewBps),
-    grossOiUsdg: absOiCapUsdg && absOiCapUsdg > 0n ? min(gross, absOiCapUsdg) : gross,
-    positionUsdg: bpsOf(navUsdg, p.positionBps),
-    totalNetUsdg: bpsOf(navUsdg, p.totalNetBps),
+    netSkewUsdc: bpsOf(navUsdc, p.netSkewBps),
+    grossOiUsdc: absOiCapUsdc && absOiCapUsdc > 0n ? min(gross, absOiCapUsdc) : gross,
+    positionUsdc: bpsOf(navUsdc, p.positionBps),
+    totalNetUsdc: bpsOf(navUsdc, p.totalNetBps),
   };
 }
 
 export interface OpenInterest {
-  longUsdg: bigint;
-  shortUsdg: bigint;
+  longUsdc: bigint;
+  shortUsdc: bigint;
 }
 
-export const netOf = (oi: OpenInterest): bigint => oi.longUsdg - oi.shortUsdg;
-export const grossOf = (oi: OpenInterest): bigint => oi.longUsdg + oi.shortUsdg;
+export const netOf = (oi: OpenInterest): bigint => oi.longUsdc - oi.shortUsdc;
+export const grossOf = (oi: OpenInterest): bigint => oi.longUsdc + oi.shortUsdc;
 
 /** Largest notional that can still be added on each side without breaching net skew, gross OI or position caps. */
-export function capacity(oi: OpenInterest, caps: MarketCaps, globalNetRoomUsdg?: bigint): { longRoomUsdg: bigint; shortRoomUsdg: bigint } {
+export function capacity(oi: OpenInterest, caps: MarketCaps, globalNetRoomUsdc?: bigint): { longRoomUsdc: bigint; shortRoomUsdc: bigint } {
   const net = netOf(oi);
-  const grossRoom = clamp0(caps.grossOiUsdg - grossOf(oi));
-  let longRoom = min(clamp0(caps.netSkewUsdg - net), grossRoom);
-  let shortRoom = min(clamp0(caps.netSkewUsdg + net), grossRoom);
-  if (globalNetRoomUsdg !== undefined) {
+  const grossRoom = clamp0(caps.grossOiUsdc - grossOf(oi));
+  let longRoom = min(clamp0(caps.netSkewUsdc - net), grossRoom);
+  let shortRoom = min(clamp0(caps.netSkewUsdc + net), grossRoom);
+  if (globalNetRoomUsdc !== undefined) {
     // A trade against the current net first shrinks it for free, then adds to the all-markets total.
-    longRoom = min(longRoom, clamp0(globalNetRoomUsdg + (net < 0n ? -net : 0n)));
-    shortRoom = min(shortRoom, clamp0(globalNetRoomUsdg + (net > 0n ? net : 0n)));
+    longRoom = min(longRoom, clamp0(globalNetRoomUsdc + (net < 0n ? -net : 0n)));
+    shortRoom = min(shortRoom, clamp0(globalNetRoomUsdc + (net > 0n ? net : 0n)));
   }
-  return { longRoomUsdg: longRoom, shortRoomUsdg: shortRoom };
+  return { longRoomUsdc: longRoom, shortRoomUsdc: shortRoom };
 }
 
 // --- skew impact (SIP-279 style) ---
@@ -75,8 +75,8 @@ export function capacity(oi: OpenInterest, caps: MarketCaps, globalNetRoomUsdg?:
 export const DEFAULT_SKEW_IMPACT_AT_CAP_BPS = 75;
 
 /** skewScale such that a trade taking the market from flat to its net cap pays targetImpactBps on average. Returns E18 USD. */
-export function skewScaleE18(netSkewCapUsdg: bigint, targetImpactBps = DEFAULT_SKEW_IMPACT_AT_CAP_BPS): bigint {
-  return (usdgToE18(netSkewCapUsdg) * BPS) / (2n * BigInt(targetImpactBps));
+export function skewScaleE18(netSkewCapUsdc: bigint, targetImpactBps = DEFAULT_SKEW_IMPACT_AT_CAP_BPS): bigint {
+  return (usdcToE18(netSkewCapUsdc) * BPS) / (2n * BigInt(targetImpactBps));
 }
 
 /** fill = mark * (1 + (skewBefore + skewAfter) / 2 / skewScale). Skew is long notional minus short notional, E18 USD. */
@@ -89,28 +89,28 @@ export function skewFillPriceE18(markE18: bigint, skewBeforeE18: bigint, skewAft
 // --- borrow ---
 
 /** Dominant side pays base * (net / maxNet)^2 per hour, in bps/hour. For display; the contract is the source of truth. */
-export function dominantBorrowBpsPerHour(baseBps: number, netUsdg: bigint, maxNetUsdg: bigint): number {
-  if (maxNetUsdg <= 0n) return 0;
-  const r = Number(abs(netUsdg)) / Number(maxNetUsdg);
+export function dominantBorrowBpsPerHour(baseBps: number, netUsdc: bigint, maxNetUsdc: bigint): number {
+  if (maxNetUsdc <= 0n) return 0;
+  const r = Number(abs(netUsdc)) / Number(maxNetUsdc);
   return baseBps * Math.min(r, 1) ** 2;
 }
 
 /** Both sides pay at least `base` once gross OI passes 80% of its cap (the M-2 fix). */
-export const minimumBorrowApplies = (grossUsdg: bigint, grossCapUsdg: bigint): boolean => grossUsdg * 10n > grossCapUsdg * 8n;
+export const minimumBorrowApplies = (grossUsdc: bigint, grossCapUsdc: bigint): boolean => grossUsdc * 10n > grossCapUsdc * 8n;
 
 // --- fees ---
 
 export const DEFAULT_FEE_BPS: Record<MarketClass, number> = { micro: 12, small: 8, smid: 8, index: 8 };
 
-export const tradeFeeUsdg = (notionalUsdg: bigint, feeBps: number): bigint => bpsOf(notionalUsdg, feeBps);
+export const tradeFeeUsdc = (notionalUsdc: bigint, feeBps: number): bigint => bpsOf(notionalUsdc, feeBps);
 
 export type FeePhase = 'v1' | 'v2';
 export interface FeeSplit {
-  referralUsdg: bigint;
-  counterUsdg: bigint;
-  backstopUsdg: bigint;
-  juniorUsdg: bigint;
-  treasuryUsdg: bigint;
+  referralUsdc: bigint;
+  counterUsdc: bigint;
+  backstopUsdc: bigint;
+  juniorUsdc: bigint;
+  treasuryUsdc: bigint;
 }
 
 /**
@@ -118,17 +118,17 @@ export interface FeeSplit {
  * v1 counter 75 / backstop 20 / treasury 5; v2 counter 65 / backstop 10 / junior 15 / treasury 10.
  * Once the Backstop Fund holds 10% of V its share goes to the Counter.
  */
-export function splitFee(feeUsdg: bigint, phase: FeePhase, opts: { referralBps?: number; backstopAtTarget?: boolean } = {}): FeeSplit {
+export function splitFee(feeUsdc: bigint, phase: FeePhase, opts: { referralBps?: number; backstopAtTarget?: boolean } = {}): FeeSplit {
   const referralBps = Math.min(Math.max(opts.referralBps ?? 0, 0), 1_000);
-  const referralUsdg = bpsOf(feeUsdg, referralBps);
-  const net = feeUsdg - referralUsdg;
+  const referralUsdc = bpsOf(feeUsdc, referralBps);
+  const net = feeUsdc - referralUsdc;
   const shares = phase === 'v1' ? { backstop: 2_000, junior: 0, treasury: 500 } : { backstop: 1_000, junior: 1_500, treasury: 1_000 };
-  let backstopUsdg = bpsOf(net, shares.backstop);
-  const juniorUsdg = bpsOf(net, shares.junior);
-  const treasuryUsdg = bpsOf(net, shares.treasury);
-  if (opts.backstopAtTarget) backstopUsdg = 0n;
-  const counterUsdg = net - backstopUsdg - juniorUsdg - treasuryUsdg;
-  return { referralUsdg, counterUsdg, backstopUsdg, juniorUsdg, treasuryUsdg };
+  let backstopUsdc = bpsOf(net, shares.backstop);
+  const juniorUsdc = bpsOf(net, shares.junior);
+  const treasuryUsdc = bpsOf(net, shares.treasury);
+  if (opts.backstopAtTarget) backstopUsdc = 0n;
+  const counterUsdc = net - backstopUsdc - juniorUsdc - treasuryUsdc;
+  return { referralUsdc, counterUsdc, backstopUsdc, juniorUsdc, treasuryUsdc };
 }
 
 // --- liquidation ---
@@ -137,54 +137,54 @@ export interface PositionView {
   /** Signed size in token units, E18. */
   sizeE18: bigint;
   entryE18: bigint;
-  marginUsdg: bigint;
+  marginUsdc: bigint;
 }
 
-export const unrealizedPnlUsdg = (p: PositionView, markE18: bigint): bigint => e18ToUsdg((p.sizeE18 * (markE18 - p.entryE18)) / E18);
+export const unrealizedPnlUsdc = (p: PositionView, markE18: bigint): bigint => e18ToUsdc((p.sizeE18 * (markE18 - p.entryE18)) / E18);
 
 export interface LiquidationParams {
   maintenanceMarginBps: number;
-  /** Borrow accrued since open, USDG. The chain is authoritative; callers pass an estimate or 0. */
-  accruedBorrowUsdg?: bigint;
+  /** Borrow accrued since open, USDC. The chain is authoritative; callers pass an estimate or 0. */
+  accruedBorrowUsdc?: bigint;
 }
 
-export function equityUsdg(p: PositionView, markE18: bigint, accruedBorrowUsdg = 0n): bigint {
-  return p.marginUsdg + unrealizedPnlUsdg(p, markE18) - accruedBorrowUsdg;
+export function equityUsdc(p: PositionView, markE18: bigint, accruedBorrowUsdc = 0n): bigint {
+  return p.marginUsdc + unrealizedPnlUsdc(p, markE18) - accruedBorrowUsdc;
 }
 
 export function isLiquidatable(p: PositionView, markE18: bigint, lp: LiquidationParams): boolean {
   if (p.sizeE18 === 0n) return false;
-  const notional = e18ToUsdg((abs(p.sizeE18) * markE18) / E18);
-  return equityUsdg(p, markE18, lp.accruedBorrowUsdg ?? 0n) < bpsOf(notional, lp.maintenanceMarginBps);
+  const notional = e18ToUsdc((abs(p.sizeE18) * markE18) / E18);
+  return equityUsdc(p, markE18, lp.accruedBorrowUsdc ?? 0n) < bpsOf(notional, lp.maintenanceMarginBps);
 }
 
 /** Penalty is 5% of margin: 2.5% to the liquidator, 2.5% to the Backstop Fund. */
-export function liquidationPenalty(marginUsdg: bigint): { liquidatorUsdg: bigint; backstopUsdg: bigint; totalUsdg: bigint } {
-  const liquidatorUsdg = bpsOf(marginUsdg, 250);
-  const backstopUsdg = bpsOf(marginUsdg, 250);
-  return { liquidatorUsdg, backstopUsdg, totalUsdg: liquidatorUsdg + backstopUsdg };
+export function liquidationPenalty(marginUsdc: bigint): { liquidatorUsdc: bigint; backstopUsdc: bigint; totalUsdc: bigint } {
+  const liquidatorUsdc = bpsOf(marginUsdc, 250);
+  const backstopUsdc = bpsOf(marginUsdc, 250);
+  return { liquidatorUsdc, backstopUsdc, totalUsdc: liquidatorUsdc + backstopUsdc };
 }
 
 // --- payout limits ---
 
 /** Realised trader profit above this per rolling hour goes through the payout desk. */
-export const hourlyProfitLimitUsdg = (navUsdg: bigint): bigint => bpsOf(navUsdg, 200);
+export const hourlyProfitLimitUsdc = (navUsdc: bigint): bigint => bpsOf(navUsdc, 200);
 /** A profitable reduce inside minHoldSec has its profit capped at 25 bp of notional. */
-export const minHoldProfitCapUsdg = (notionalUsdg: bigint): bigint => bpsOf(notionalUsdg, 25);
+export const minHoldProfitCapUsdc = (notionalUsdc: bigint): bigint => bpsOf(notionalUsdc, 25);
 
 // --- stress ---
 
 /** NAV after every market gaps `gapBps` against the Counter on its net side. */
-export function stressNavUsdg(navUsdg: bigint, netByMarketUsdg: bigint[], gapBps = 2_500): { stressNavUsdg: bigint; lossUsdg: bigint } {
+export function stressNavUsdc(navUsdc: bigint, netByMarketUsdc: bigint[], gapBps = 2_500): { stressNavUsdc: bigint; lossUsdc: bigint } {
   let exposure = 0n;
-  for (const n of netByMarketUsdg) exposure += abs(n);
-  const lossUsdg = bpsOf(exposure, gapBps);
-  return { stressNavUsdg: navUsdg - lossUsdg, lossUsdg };
+  for (const n of netByMarketUsdc) exposure += abs(n);
+  const lossUsdc = bpsOf(exposure, gapBps);
+  return { stressNavUsdc: navUsdc - lossUsdc, lossUsdc };
 }
 
 /** Deleverage mode when a withdrawal has waited past the hard maximum: opens stop and caps halve. */
 export const WITHDRAW_HARD_MAX_SEC = 72 * 3_600;
 export const isDeleveraging = (oldestPendingWithdrawAgeSec: number): boolean => oldestPendingWithdrawAgeSec > WITHDRAW_HARD_MAX_SEC;
 export function halveCaps(c: MarketCaps): MarketCaps {
-  return { netSkewUsdg: c.netSkewUsdg / 2n, grossOiUsdg: c.grossOiUsdg / 2n, positionUsdg: c.positionUsdg / 2n, totalNetUsdg: c.totalNetUsdg / 2n };
+  return { netSkewUsdc: c.netSkewUsdc / 2n, grossOiUsdc: c.grossOiUsdc / 2n, positionUsdc: c.positionUsdc / 2n, totalNetUsdc: c.totalNetUsdc / 2n };
 }

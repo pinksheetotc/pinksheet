@@ -3,19 +3,19 @@ pragma solidity 0.8.30;
 
 import {Test} from "forge-std/Test.sol";
 import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
-import {MockUSDG} from "./mocks/Mocks.sol";
+import {MockUSDC} from "./mocks/Mocks.sol";
 import {BellOptionsBook} from "../src/BellOptionsBook.sol";
 import {BellSettlementOracle} from "../src/BellSettlementOracle.sol";
 import {IMarkOracle, ICounterVault, IExchangeMarketRisk} from "../src/interfaces/Interfaces.sol";
 
 contract BellBookCounterMock {
-    MockUSDG public immutable usdg;
-    uint256 public navUsdg = 100_000e6;
+    MockUSDC public immutable usdc;
+    uint256 public navUsdc = 100_000e6;
     uint256 public reserve;
 
-    constructor(MockUSDG token) { usdg = token; }
+    constructor(MockUSDC token) { usdc = token; }
     function reserveOptionPayout(uint256 amount) external {
-        require(usdg.balanceOf(address(this)) >= reserve + amount, "underfunded");
+        require(usdc.balanceOf(address(this)) >= reserve + amount, "underfunded");
         reserve += amount;
     }
     function settleOptionPayout(uint256 reserved, uint256 liability) external {
@@ -25,7 +25,7 @@ contract BellBookCounterMock {
     function payOptionPayout(address to, uint256 amount) external {
         require(amount <= reserve, "bad claim");
         reserve -= amount;
-        usdg.transfer(to, amount);
+        usdc.transfer(to, amount);
     }
 }
 
@@ -49,7 +49,7 @@ contract BellOptionsBookTest is Test {
         "Settlement(bytes32 marketId,uint64 expiry,uint256 closingPriceE18,uint256 markA,uint256 markB,uint256 markC,uint256 twap30mE18,uint64 marksObservedAt,uint64 closeObservedAt,uint64 twapStart,uint64 twapEnd,bool halted,uint256 fallbackMarkE18,uint64 fallbackObservedAt,uint64 nonce)"
     );
     bytes32 private constant QUOTE_TYPEHASH = keccak256(
-        "BellQuote(address trader,bytes32 marketId,uint64 expiry,uint256 strikeE18,uint8 optionType,uint256 payoutUsdg,uint256 premiumUsdg,uint64 markSequence,uint64 validUntil,uint256 nonce)"
+        "BellQuote(address trader,bytes32 marketId,uint64 expiry,uint256 strikeE18,uint8 optionType,uint256 payoutUsdc,uint256 premiumUsdc,uint64 markSequence,uint64 validUntil,uint256 nonce)"
     );
     bytes32 private constant DOMAIN_TYPEHASH = keccak256(
         "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"
@@ -62,7 +62,7 @@ contract BellOptionsBookTest is Test {
     address private owner;
     address private buyer = makeAddr("buyer");
     bytes32 private marketId = keccak256("WYFI");
-    MockUSDG private usdg;
+    MockUSDC private usdc;
     BellBookCounterMock private counter;
     BellBookMarkMock private mark;
     BellBookExchangeMock private exchange;
@@ -75,20 +75,20 @@ contract BellOptionsBookTest is Test {
         owner = vm.addr(ownerKey);
         for (uint256 i; i < 3; ++i) settlementSigners[i] = vm.addr(signerKeys[i]);
         _sortSigners();
-        usdg = new MockUSDG();
-        counter = new BellBookCounterMock(usdg);
+        usdc = new MockUSDC();
+        counter = new BellBookCounterMock(usdc);
         mark = new BellBookMarkMock();
         exchange = new BellBookExchangeMock();
         oracle = new BellSettlementOracle(owner, settlementSigners);
-        book = new BellOptionsBook(owner, usdg, ICounterVault(address(counter)), IMarkOracle(address(mark)),
+        book = new BellOptionsBook(owner, usdc, ICounterVault(address(counter)), IMarkOracle(address(mark)),
             IExchangeMarketRisk(address(exchange)), oracle, vm.addr(quoteKey));
         expiry = uint64(block.timestamp + 3 days);
         mark.setMark(IMarkOracle.Mark({priceE18: 100e18, confidenceBps: 10, status: IMarkOracle.Status.Open,
             sequence: 7, updatedAt: uint64(block.timestamp), breaker: false}));
-        usdg.mint(address(counter), 100_000e6);
-        usdg.mint(buyer, 1_000e6);
+        usdc.mint(address(counter), 100_000e6);
+        usdc.mint(buyer, 1_000e6);
         vm.prank(buyer);
-        usdg.approve(address(book), type(uint256).max);
+        usdc.approve(address(book), type(uint256).max);
         _publishReference();
         vm.prank(owner);
         book.setOpensEnabled(true);
@@ -97,14 +97,14 @@ contract BellOptionsBookTest is Test {
     function test_callWinsAndPaysFixedPayout() public {
         uint256 id = _buy();
         assertEq(counter.reserve(), 110e6);
-        assertEq(usdg.balanceOf(buyer), 990e6);
+        assertEq(usdc.balanceOf(buyer), 990e6);
         _publishSettlement(120e18);
         book.resolve(id);
         (,,,,,,,, BellOptionsBook.Outcome outcome,) = book.tickets(id);
         assertEq(uint256(outcome), uint256(BellOptionsBook.Outcome.Win));
         vm.prank(buyer);
         book.claim(id);
-        assertEq(usdg.balanceOf(buyer), 1_090e6);
+        assertEq(usdc.balanceOf(buyer), 1_090e6);
         assertEq(counter.reserve(), 0);
     }
 
@@ -114,7 +114,7 @@ contract BellOptionsBookTest is Test {
         book.resolve(id);
         vm.prank(buyer);
         book.claim(id);
-        assertEq(usdg.balanceOf(buyer), 1_000e6);
+        assertEq(usdc.balanceOf(buyer), 1_000e6);
         assertEq(counter.reserve(), 0);
     }
 
@@ -127,7 +127,7 @@ contract BellOptionsBookTest is Test {
             twap30mE18: 0, marksObservedAt: 0, closeObservedAt: 0, twapStart: 0, twapEnd: 0,
             halted: true, fallbackMarkE18: 120e18, fallbackObservedAt: fallbackAt, nonce: 3
         });
-        bytes32 digest = _typedDigest(address(oracle), "Plankton Bell Settlement", abi.encode(
+        bytes32 digest = _typedDigest(address(oracle), "Pinksheets OTC Bell Settlement", abi.encode(
             SETTLE_TYPEHASH, r.marketId, r.expiry, r.closingPriceE18, r.markA, r.markB, r.markC,
             r.twap30mE18, r.marksObservedAt, r.closeObservedAt, r.twapStart, r.twapEnd,
             r.halted, r.fallbackMarkE18, r.fallbackObservedAt, uint64(r.nonce)
@@ -136,7 +136,7 @@ contract BellOptionsBookTest is Test {
         book.resolve(id);
         vm.prank(buyer);
         book.claim(id);
-        assertEq(usdg.balanceOf(buyer), 1_090e6);
+        assertEq(usdc.balanceOf(buyer), 1_090e6);
     }
 
     function test_walletExposureIsCappedAtTwoPercentOfCounterNav() public {
@@ -164,11 +164,11 @@ contract BellOptionsBookTest is Test {
     function _buyAmount(uint256 payout, uint256 premium, uint256 nonce) private returns (uint256) {
         BellOptionsBook.Quote memory q = BellOptionsBook.Quote({trader: buyer, marketId: marketId,
             expiry: expiry, strikeE18: 110e18, optionType: BellOptionsBook.OptionType.Call,
-            payoutUsdg: payout, premiumUsdg: premium, markSequence: 7,
+            payoutUsdc: payout, premiumUsdc: premium, markSequence: 7,
             validUntil: uint64(block.timestamp + 30), nonce: nonce});
-        bytes32 digest = _typedDigest(address(book), "Plankton Bell Options", abi.encode(
+        bytes32 digest = _typedDigest(address(book), "Pinksheets OTC Bell Options", abi.encode(
             QUOTE_TYPEHASH, q.trader, q.marketId, q.expiry, q.strikeE18, q.optionType,
-            q.payoutUsdg, q.premiumUsdg, q.markSequence, q.validUntil, q.nonce
+            q.payoutUsdc, q.premiumUsdc, q.markSequence, q.validUntil, q.nonce
         ));
         bytes memory signature = _sign(quoteKey, digest);
         vm.prank(buyer);
@@ -181,7 +181,7 @@ contract BellOptionsBookTest is Test {
             sourceIdA: keccak256("source-a"), sourceIdB: keccak256("source-b"),
             observedAtA: uint64(block.timestamp), observedAtB: uint64(block.timestamp), nonce: 1
         });
-        bytes32 digest = _typedDigest(address(oracle), "Plankton Bell Settlement", abi.encode(
+        bytes32 digest = _typedDigest(address(oracle), "Pinksheets OTC Bell Settlement", abi.encode(
             REF_TYPEHASH, r.marketId, r.expiry, r.sourcePriceA, r.sourcePriceB, r.sourceIdA, r.sourceIdB,
             r.observedAtA, r.observedAtB, r.nonce
         ));
@@ -196,7 +196,7 @@ contract BellOptionsBookTest is Test {
             twapStart: expiry - 30 minutes, twapEnd: expiry, halted: false,
             fallbackMarkE18: 0, fallbackObservedAt: 0, nonce: 2
         });
-        bytes32 digest = _typedDigest(address(oracle), "Plankton Bell Settlement", abi.encode(
+        bytes32 digest = _typedDigest(address(oracle), "Pinksheets OTC Bell Settlement", abi.encode(
             SETTLE_TYPEHASH, r.marketId, r.expiry, r.closingPriceE18, r.markA, r.markB, r.markC,
             r.twap30mE18, r.marksObservedAt, r.closeObservedAt, r.twapStart, r.twapEnd,
             r.halted, r.fallbackMarkE18, r.fallbackObservedAt, uint64(r.nonce)

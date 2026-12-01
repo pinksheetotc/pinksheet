@@ -23,7 +23,7 @@ contract FeeRouter is IFeeRouter, Ownable2Step {
     uint256 public constant MAX_REFERRAL_BPS = 1_000;
     uint256 private constant BPS = 10_000;
 
-    IERC20 public immutable usdg;
+    IERC20 public immutable usdc;
     ICounterVault public immutable vault;
     IBackstopFund public immutable backstop;
     address public immutable firstLoss;
@@ -48,7 +48,7 @@ contract FeeRouter is IFeeRouter, Ownable2Step {
     error ZeroAddress();
 
     constructor(
-        IERC20 usdg_,
+        IERC20 usdc_,
         ICounterVault vault_,
         IBackstopFund backstop_,
         address firstLoss_,
@@ -57,7 +57,7 @@ contract FeeRouter is IFeeRouter, Ownable2Step {
         address owner_
     ) Ownable(owner_) {
         if (treasury_ == address(0) || firstLoss_ == address(0)) revert ZeroAddress();
-        usdg = usdg_;
+        usdc = usdc_;
         vault = vault_;
         backstop = backstop_;
         firstLoss = firstLoss_;
@@ -66,27 +66,27 @@ contract FeeRouter is IFeeRouter, Ownable2Step {
         split = initialSplit;
     }
 
-    function route(uint256 feeUsdg, address referrer) external {
-        if (feeUsdg == 0) return;
-        usdg.safeTransferFrom(msg.sender, address(this), feeUsdg);
+    function route(uint256 feeUsdc, address referrer) external {
+        if (feeUsdc == 0) return;
+        usdc.safeTransferFrom(msg.sender, address(this), feeUsdc);
 
-        uint256 rebate = referrer != address(0) ? feeUsdg * referralBps / BPS : 0;
-        if (rebate > 0) usdg.safeTransfer(referrer, rebate);
-        uint256 net = feeUsdg - rebate;
+        uint256 rebate = referrer != address(0) ? feeUsdc * referralBps / BPS : 0;
+        if (rebate > 0) usdc.safeTransfer(referrer, rebate);
+        uint256 net = feeUsdc - rebate;
 
         Split memory s = split;
         uint256 toBackstop = net * s.backstopBps / BPS;
         // Once the Backstop Fund is full its share goes to the Counter instead.
-        if (toBackstop > 0 && usdg.balanceOf(address(backstop)) >= backstop.targetUsdg()) toBackstop = 0;
+        if (toBackstop > 0 && usdc.balanceOf(address(backstop)) >= backstop.targetUsdc()) toBackstop = 0;
         uint256 toJunior = net * s.juniorBps / BPS;
         uint256 toTreasury = net * s.treasuryBps / BPS;
         uint256 toCounter = net - toBackstop - toJunior - toTreasury;
 
-        if (toCounter > 0) usdg.safeTransfer(address(vault), toCounter);
-        if (toBackstop > 0) usdg.safeTransfer(address(backstop), toBackstop);
-        if (toJunior > 0) usdg.safeTransfer(firstLoss, toJunior);
-        if (toTreasury > 0) usdg.safeTransfer(treasury, toTreasury);
-        emit Routed(feeUsdg, rebate, toCounter, toBackstop, toJunior, toTreasury);
+        if (toCounter > 0) usdc.safeTransfer(address(vault), toCounter);
+        if (toBackstop > 0) usdc.safeTransfer(address(backstop), toBackstop);
+        if (toJunior > 0) usdc.safeTransfer(firstLoss, toJunior);
+        if (toTreasury > 0) usdc.safeTransfer(treasury, toTreasury);
+        emit Routed(feeUsdc, rebate, toCounter, toBackstop, toJunior, toTreasury);
     }
 
     function scheduleSplit(Split calldata s) external onlyOwner {

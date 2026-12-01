@@ -75,9 +75,9 @@ interface IMarkOracle {
 }
 
 interface ICounterVault {
-    function navUsdg() external view returns (uint256);
-    /// USDG held by the vault that is not escrowed deposits.
-    function cashUsdg() external view returns (uint256);
+    function navUsdc() external view returns (uint256);
+    /// USDC held by the vault that is not escrowed deposits.
+    function cashUsdc() external view returns (uint256);
     function payOut(address to, uint256 amount) external;
     function reserveOptionPayout(uint256 amount) external;
     function settleOptionPayout(uint256 reservedAmount, uint256 liabilityAfter) external;
@@ -96,8 +96,8 @@ interface IExchangeMarketRisk {
 /// What the vault needs to know about trader positions.
 interface IExchangeCounterView {
     function markEpoch() external view returns (uint256);
-    function traderUnrealizedPnlUsdg() external view returns (int256);
-    function counterReserveUsdg() external view returns (uint256);
+    function traderUnrealizedPnlUsdc() external view returns (int256);
+    function counterReserveUsdc() external view returns (uint256);
     /// False while any market with open interest has no mark, a set breaker or a stale mark: the vault does not settle on it.
     function navPricesFresh() external view returns (bool);
     /// True while any market has an open position. With none, NAV cannot move, so LP requests settle without a new mark.
@@ -105,19 +105,19 @@ interface IExchangeCounterView {
 }
 
 interface IPayoutDesk {
-    function defer(address trader, uint256 amountUsdg) external returns (uint64 claimableAt);
+    function defer(address trader, uint256 amountUsdc) external returns (uint64 claimableAt);
     function outstanding() external view returns (uint256);
 }
 
 interface IBackstopFund {
-    function cover(bytes32 marketId, uint256 amountUsdg) external returns (uint256 covered);
-    function targetUsdg() external view returns (uint256);
+    function cover(bytes32 marketId, uint256 amountUsdc) external returns (uint256 covered);
+    function targetUsdc() external view returns (uint256);
 }
 
 interface IFirstLossTranche {
-    function absorb(uint256 amountUsdg) external returns (uint256 absorbed);
+    function absorb(uint256 amountUsdc) external returns (uint256 absorbed);
 }
 
 interface IFeeRouter {
-    function route(uint256 feeUsdg, address referrer) external;
+    function route(uint256 feeUsdc, address referrer) external;
 }

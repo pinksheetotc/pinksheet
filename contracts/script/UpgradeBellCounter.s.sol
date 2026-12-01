@@ -8,7 +8,7 @@ import {CounterVault} from "../src/CounterVault.sol";
 /// Run once with ACTION=schedule, wait at least 48 hours, then ACTION=execute.
 contract UpgradeBellCounter is Script {
     function run() external {
-        require(block.chainid == 4663, "Robinhood Chain only");
+        require(block.chainid == 99901, "Elysium only");
         CounterVault counter = CounterVault(vm.envAddress("COUNTER"));
         address implementation = vm.envAddress("COUNTER_IMPLEMENTATION");
         address book = vm.envAddress("BELL_OPTIONS_BOOK");

@@ -1,5 +1,5 @@
 {
-  "name": "@plankton/db",
+  "name": "@pinksheetsotc/db",
   "private": true,
   "type": "module",
   "exports": {

@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "target": "ESNext",
+    "jsx": "preserve",
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "lib": ["ESNext"],
@@ -10,9 +11,11 @@
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
+    "plugins": [{ "name": "next" }],
     "esModuleInterop": true,
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["packages/*/src", "apps/*/src", "packages/*/test", "apps/*/test", "scripts/*.ts"]
+  "include": ["next-env.d.ts", ".next/types/**/*.ts", "app/**/*.tsx", "packages/*/src", "apps/*/src", "packages/*/test", "apps/*/test", "scripts/*.ts"],
+  "exclude": ["node_modules", "contracts"]
 }

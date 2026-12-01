@@ -1,4 +1,4 @@
-import { sessionAt, type Calendar } from '@plankton/core';
+import { sessionAt, type Calendar } from '@pinksheetsotc/core';
 
 /** One announcement for subscribed Telegram chats. `id` is stable, so each event is sent once. `symbol` null means every market. */
 export interface MarketEvent {

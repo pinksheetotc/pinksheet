@@ -1,15 +1,15 @@
 import { randomBytes } from 'node:crypto';
 import { sendNotification, setVapidDetails } from 'web-push';
-import { acquireLease, releaseLease } from '@plankton/db';
-import { and, eq, isNull, liquidationChallenges, liquidationWarningStates, lt, positions, pushSubscriptions, telegramLinks, type Db } from '@plankton/db';
-import type { Env } from '@plankton/config';
+import { acquireLease, releaseLease } from '@pinksheetsotc/db';
+import { and, eq, isNull, liquidationChallenges, liquidationWarningStates, lt, positions, pushSubscriptions, telegramLinks, type Db } from '@pinksheetsotc/db';
+import type { Env } from '@pinksheetsotc/config';
 import { notifyTelegramWallet } from './telegram.ts';
 
 const randomNonce = () => randomBytes(24).toString('hex');
 const E18 = 10n ** 18n;
 
 export function createLiquidationChallenge(wallet: string, nonce: string, expires: number): string {
-  return `Plankton liquidation alerts\nWallet: ${wallet.toLowerCase()}\nNonce: ${nonce}\nExpires: ${expires}`;
+  return `PinksheetsOTC liquidation alerts\nWallet: ${wallet.toLowerCase()}\nNonce: ${nonce}\nExpires: ${expires}`;
 }
 
 type PushPayload = { title: string; body: string; url: string; tag: string };
@@ -81,7 +81,7 @@ export function startLiquidationMonitor({
 
         const size = BigInt(position.sizeE18);
         const entry = BigInt(position.entryE18);
-        const margin = BigInt(position.marginUsdg);
+        const margin = BigInt(position.marginUsdc);
         const sizeAbs = size < 0n ? -size : size;
         const mm = BigInt(risk.maintenanceMarginBps);
         if (mm <= 0n || mm >= 10_000n) continue;

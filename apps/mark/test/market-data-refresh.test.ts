@@ -3,7 +3,7 @@ import { mkdtempSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pino from 'pino';
-import { loadCalendar, loadEnv, loadMarketData, loadMarkets } from '@plankton/config';
+import { loadCalendar, loadEnv, loadMarketData, loadMarkets } from '@pinksheetsotc/config';
 import { MarkRunner } from '../src/runner.ts';
 
 // The runner refreshing its own market data, with Robinhood's answers faked and the cache pointed at a temp folder.

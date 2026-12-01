@@ -20,7 +20,7 @@ import {
     IPayoutDesk
 } from "../src/interfaces/Interfaces.sol";
 
-/// @notice Deploys and wires the whole system, then writes ../deployments/4663.json.
+/// @notice Deploys and wires the whole system, then writes ../deployments/99901.json.
 ///
 /// Run (the deployer key comes from the command line, never from this file):
 ///   OWNER=0x.. GUARDIAN=0x.. TREASURY=0x.. MARK_SIGNERS=0xA,0xB QUOTE_SIGNERS=0xC \
@@ -30,7 +30,7 @@ import {
 /// call acceptOwnership() on each contract). The Exchange needs ExchangeLib and MarketConfigLib linked; `forge script`
 /// deploys and links them automatically.
 contract Deploy is Script {
-    address internal constant USDG = 0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168;
+    address internal constant USDC = 0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65;
 
     struct Deployed {
         MarkOracle oracle;
@@ -48,21 +48,21 @@ contract Deploy is Script {
         address treasury = vm.envAddress("TREASURY");
         address[] memory markSigners = vm.envAddress("MARK_SIGNERS", ",");
         address[] memory quoteSigners = vm.envAddress("QUOTE_SIGNERS", ",");
-        require(markSigners.length >= 1 && markSigners.length <= 3, "1 to 3 mark signers");
+        require(markSigners.length >= 2 && markSigners.length <= 3, "2 to 3 mark signers required for source-chain prices");
         require(quoteSigners.length >= 1 && quoteSigners.length <= 3, "1 to 3 quote signers");
         require(
             owner != address(0) && guardian != address(0) && treasury != address(0),
             "OWNER, GUARDIAN and TREASURY must be set"
         );
-        require(block.chainid == 4663, "this script deploys to Robinhood Chain (4663) only");
-        require(USDG.code.length > 0, "USDG is not deployed at the expected address on this chain");
+        require(block.chainid == 99901, "this script deploys to Elysium (99901) only");
+        require(USDC.code.length > 0, "USDC is not deployed at the expected address on this chain");
         for (uint256 i; i < markSigners.length; ++i) {
             require(markSigners[i] != address(0), "zero mark signer");
         }
         for (uint256 i; i < quoteSigners.length; ++i) {
             require(quoteSigners[i] != address(0), "zero quote signer");
         }
-        IERC20 usdg = IERC20(USDG);
+        IERC20 usdc = IERC20(USDC);
 
         vm.startBroadcast();
         (, address deployer,) = vm.readCallers();
@@ -71,15 +71,15 @@ contract Deploy is Script {
 
         CounterVault vaultImpl = new CounterVault();
         d.vault = CounterVault(
-            address(new ERC1967Proxy(address(vaultImpl), abi.encodeCall(CounterVault.initialize, (usdg, deployer))))
+            address(new ERC1967Proxy(address(vaultImpl), abi.encodeCall(CounterVault.initialize, (usdc, deployer))))
         );
 
-        d.backstop = new BackstopFund(usdg, deployer);
-        d.firstLoss = new FirstLossTranche(usdg, deployer);
+        d.backstop = new BackstopFund(usdc, deployer);
+        d.firstLoss = new FirstLossTranche(usdc, deployer);
         d.payoutDesk = new PayoutDesk(deployer);
         // v1 split: Counter 75%, Backstop 20% (until full), First-Loss 0%, treasury 5%.
         d.feeRouter = new FeeRouter(
-            usdg,
+            usdc,
             ICounterVault(address(d.vault)),
             IBackstopFund(address(d.backstop)),
             address(d.firstLoss),
@@ -90,7 +90,7 @@ contract Deploy is Script {
 
         Exchange exchangeImpl = new Exchange();
         Exchange.Deps memory deps = Exchange.Deps({
-            usdg: usdg,
+            usdc: usdc,
             oracle: IMarkOracle(address(d.oracle)),
             vault: ICounterVault(address(d.vault)),
             backstop: IBackstopFund(address(d.backstop)),
@@ -126,7 +126,7 @@ contract Deploy is Script {
         vm.stopBroadcast();
 
         string memory k = "deployment";
-        vm.serializeAddress(k, "usdg", USDG);
+        vm.serializeAddress(k, "usdc", USDC);
         vm.serializeAddress(k, "oracle", address(d.oracle));
         vm.serializeAddress(k, "exchange", address(d.exchange));
         vm.serializeAddress(k, "vault", address(d.vault));
@@ -137,8 +137,8 @@ contract Deploy is Script {
         // The time, not block.number: on Arbitrum-style chains block.number is the Ethereum block number, which is
         // useless for querying this chain's logs. The indexer finds the matching block from the time.
         string memory out = vm.serializeUint(k, "deployedAt", block.timestamp);
-        // A private test chain sets DEPLOYMENT_FILE so its addresses never overwrite the real deployments/4663.json.
-        vm.writeJson(out, string.concat("../", vm.envOr("DEPLOYMENT_FILE", string("deployments/4663.json"))));
+        // A private test chain sets DEPLOYMENT_FILE so its addresses never overwrite the real deployments/99901.json.
+        vm.writeJson(out, string.concat("../", vm.envOr("DEPLOYMENT_FILE", string("deployments/99901.json"))));
 
         console2.log("exchange   ", address(d.exchange));
         console2.log("oracle     ", address(d.oracle));

@@ -21,7 +21,7 @@ contract CounterVault is ICounterVault, ERC20Upgradeable, DelayedUpgrade {
     uint256 public constant HARD_MAX_WAIT = 72 hours;
     /// Smallest withdrawal request, unless it is the holder's whole balance. Also the size below which a remainder is
     /// paid in full instead of pro-rata, so dust can never sit at the head of the queue and trip deleverage mode.
-    uint256 public constant MIN_WITHDRAW_USDG = 1e6;
+    uint256 public constant MIN_WITHDRAW_USDC = 1e6;
     uint256 private constant E18 = 1e18;
 
     struct Request {
@@ -35,7 +35,7 @@ contract CounterVault is ICounterVault, ERC20Upgradeable, DelayedUpgrade {
         uint256 npsE18; // assets per share-unit when requested, E18
     }
 
-    IERC20 public usdg;
+    IERC20 public usdc;
     IExchangeCounterView public exchange;
     IPayoutDesk public payoutDesk;
     uint256 public escrowedDeposits;
@@ -50,7 +50,7 @@ contract CounterVault is ICounterVault, ERC20Upgradeable, DelayedUpgrade {
 
     // Appended for Bell's options reservation ledger; preserves existing proxy storage slots.
     address public optionsBook;
-    uint256 public optionReserveUsdg;
+    uint256 public optionReserveUsdc;
 
     event DepositRequested(uint256 indexed id, address indexed owner, uint256 assets);
     event WithdrawRequested(uint256 indexed id, address indexed owner, uint256 shares);
@@ -79,11 +79,11 @@ contract CounterVault is ICounterVault, ERC20Upgradeable, DelayedUpgrade {
         _disableInitializers();
     }
 
-    function initialize(IERC20 usdg_, address owner_) external initializer {
-        if (address(usdg_) == address(0)) revert ZeroAddress();
-        __ERC20_init("Plankton Counter", "pkCTR");
+    function initialize(IERC20 usdc_, address owner_) external initializer {
+        if (address(usdc_) == address(0)) revert ZeroAddress();
+        __ERC20_init("Pinksheets Counter", "psCTR");
         __DelayedUpgrade_init(owner_);
-        usdg = usdg_;
+        usdc = usdc_;
         nextRequestId = 1;
     }
 
@@ -110,35 +110,35 @@ contract CounterVault is ICounterVault, ERC20Upgradeable, DelayedUpgrade {
 
     // ---------------------------------------------------------------- accounting
 
-    function cashUsdg() public view returns (uint256) {
-        return usdg.balanceOf(address(this)) - escrowedDeposits;
+    function cashUsdc() public view returns (uint256) {
+        return usdc.balanceOf(address(this)) - escrowedDeposits;
     }
 
     /// Cash, minus claims owed to traders, minus trader unrealized profit (plus their unrealized losses).
-    function navUsdg() public view returns (uint256) {
-        int256 nav = int256(cashUsdg());
+    function navUsdc() public view returns (uint256) {
+        int256 nav = int256(cashUsdc());
         if (address(payoutDesk) != address(0)) nav -= int256(payoutDesk.outstanding());
-        if (address(exchange) != address(0)) nav -= exchange.traderUnrealizedPnlUsdg();
-        nav -= int256(optionReserveUsdg);
+        if (address(exchange) != address(0)) nav -= exchange.traderUnrealizedPnlUsdc();
+        nav -= int256(optionReserveUsdc);
         return nav > 0 ? uint256(nav) : 0;
     }
 
     function navE18() external view returns (uint256) {
-        return navUsdg() * 1e12;
+        return navUsdc() * 1e12;
     }
 
     /// Cash that is not tied up backing open positions or owed to traders.
     function freeCash() public view returns (uint256) {
-        uint256 cash = cashUsdg();
-        uint256 reserved = address(exchange) == address(0) ? 0 : exchange.counterReserveUsdg();
+        uint256 cash = cashUsdc();
+        uint256 reserved = address(exchange) == address(0) ? 0 : exchange.counterReserveUsdc();
         if (address(payoutDesk) != address(0)) reserved += payoutDesk.outstanding();
-        reserved += optionReserveUsdg;
+        reserved += optionReserveUsdc;
         return cash > reserved ? cash - reserved : 0;
     }
 
     /// Assets per share-unit, E18, with virtual shares and assets.
     function navPerShareE18() public view returns (uint256) {
-        return (navUsdg() + 1) * E18 / (totalSupply() + 10 ** OFFSET);
+        return (navUsdc() + 1) * E18 / (totalSupply() + 10 ** OFFSET);
     }
 
     function oldestPendingWithdrawAge() public view returns (uint64) {
@@ -164,7 +164,7 @@ contract CounterVault is ICounterVault, ERC20Upgradeable, DelayedUpgrade {
         external
         returns (uint256 id)
     {
-        try IERC20Permit(address(usdg)).permit(msg.sender, address(this), assets, deadline, v, r, s) {} catch {}
+        try IERC20Permit(address(usdc)).permit(msg.sender, address(this), assets, deadline, v, r, s) {} catch {}
         return _requestDeposit(assets);
     }
 
@@ -172,7 +172,7 @@ contract CounterVault is ICounterVault, ERC20Upgradeable, DelayedUpgrade {
     function requestWithdraw(uint256 shares) external returns (uint256 id) {
         if (shares == 0) revert ZeroAmount();
         _requireLinked();
-        if (shares < balanceOf(msg.sender) && shares * navPerShareE18() / E18 < MIN_WITHDRAW_USDG) revert TooSmall();
+        if (shares < balanceOf(msg.sender) && shares * navPerShareE18() / E18 < MIN_WITHDRAW_USDC) revert TooSmall();
         _transfer(msg.sender, address(this), shares);
         id = _newRequest(msg.sender, false, shares);
         _withdrawQueue.push(id);
@@ -183,7 +183,7 @@ contract CounterVault is ICounterVault, ERC20Upgradeable, DelayedUpgrade {
         if (depositsPaused) revert DepositsAreFrozen();
         if (assets == 0) revert ZeroAmount();
         _requireLinked();
-        usdg.safeTransferFrom(msg.sender, address(this), assets);
+        usdc.safeTransferFrom(msg.sender, address(this), assets);
         escrowedDeposits += assets;
         id = _newRequest(msg.sender, true, assets);
         _depositQueue.push(id);
@@ -266,7 +266,7 @@ contract CounterVault is ICounterVault, ERC20Upgradeable, DelayedUpgrade {
             uint256 remaining = uint256(r.amount) - r.filled;
             uint256 shares;
             uint256 assets;
-            if (total <= free || (want[j] <= MIN_WITHDRAW_USDG && want[j] <= left)) {
+            if (total <= free || (want[j] <= MIN_WITHDRAW_USDC && want[j] <= left)) {
                 // Enough cash, or a dust remainder that pro-rata would round to nothing: pay it in full.
                 shares = remaining;
                 assets = want[j];
@@ -284,7 +284,7 @@ contract CounterVault is ICounterVault, ERC20Upgradeable, DelayedUpgrade {
             r.filled += uint128(shares);
             if (r.filled == r.amount) r.done = true;
             _burn(address(this), shares);
-            usdg.safeTransfer(r.owner, assets);
+            usdc.safeTransfer(r.owner, assets);
             if (r.done) emit Settled(ids[j], r.owner, false, assets, shares);
             else emit PartialFill(ids[j], r.filled, uint256(r.amount) - r.filled);
         }
@@ -295,34 +295,34 @@ contract CounterVault is ICounterVault, ERC20Upgradeable, DelayedUpgrade {
     /// Pays winning traders. Only the Exchange and the PayoutDesk can call it, and only from cash on hand.
     function payOut(address to, uint256 amount) external {
         if (msg.sender != address(exchange) && msg.sender != address(payoutDesk)) revert NotAuthorized();
-        if (amount > cashUsdg()) revert InsufficientCash();
-        usdg.safeTransfer(to, amount);
+        if (amount > cashUsdc()) revert InsufficientCash();
+        usdc.safeTransfer(to, amount);
     }
 
     /// Reserve maximum payout plus premium held for a possible at-the-strike refund.
     function reserveOptionPayout(uint256 amount) external {
         if (msg.sender != optionsBook) revert NotOptionsBook();
         if (amount == 0 || amount > freeCash()) revert InsufficientCash();
-        optionReserveUsdg += amount;
-        emit OptionPayoutReserved(amount, optionReserveUsdg);
+        optionReserveUsdc += amount;
+        emit OptionPayoutReserved(amount, optionReserveUsdc);
     }
 
     /// Replace a ticket's gross reservation with its final payout or tie-refund liability.
     function settleOptionPayout(uint256 reservedAmount, uint256 liabilityAfter) external {
         if (msg.sender != optionsBook) revert NotOptionsBook();
-        if (liabilityAfter > reservedAmount || reservedAmount > optionReserveUsdg) revert InsufficientCash();
+        if (liabilityAfter > reservedAmount || reservedAmount > optionReserveUsdc) revert InsufficientCash();
         uint256 released = reservedAmount - liabilityAfter;
-        optionReserveUsdg -= released;
-        emit OptionPayoutSettled(released, liabilityAfter, optionReserveUsdg);
+        optionReserveUsdc -= released;
+        emit OptionPayoutSettled(released, liabilityAfter, optionReserveUsdc);
     }
 
     /// Each claim pays independently so one failed recipient transfer cannot block other settled tickets.
     function payOptionPayout(address to, uint256 amount) external {
         if (msg.sender != optionsBook) revert NotOptionsBook();
-        if (to == address(0) || amount > optionReserveUsdg || amount > cashUsdg()) revert InsufficientCash();
-        optionReserveUsdg -= amount;
-        usdg.safeTransfer(to, amount);
-        emit OptionPayoutClaimed(to, amount, optionReserveUsdg);
+        if (to == address(0) || amount > optionReserveUsdc || amount > cashUsdc()) revert InsufficientCash();
+        optionReserveUsdc -= amount;
+        usdc.safeTransfer(to, amount);
+        emit OptionPayoutClaimed(to, amount, optionReserveUsdc);
     }
 
     // ---------------------------------------------------------------- admin (new entries only)

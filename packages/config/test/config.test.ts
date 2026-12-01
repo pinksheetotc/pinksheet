@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { RUNGS, Status } from '@plankton/core';
+import { RUNGS, Status } from '@pinksheetsotc/core';
 import { MIN_CALENDAR_HORIZON_DAYS, eligibilityMode, loadCalendar, loadDeployment, loadEnv, loadMarketData, loadMarkets, need, urlList } from '../src/index.ts';
 
 describe('settings', () => {
   test('defaults work with an empty environment', () => {
     const env = loadEnv({});
-    expect(env.RPC_URLS).toEqual(['https://rpc.mainnet.chain.robinhood.com']);
+    expect(env.RPC_URLS).toEqual(['https://rpc.elysium.kinetiq.xyz']);
+    expect(env.RH_RPC_URLS).toEqual(['https://rpc.mainnet.chain.robinhood.com']);
     expect(env.API_PORT).toBe(8787);
     expect(env.STOCK_TOKEN_WINDOW_TZ).toBe('Europe/Berlin');
     expect(env.NODE_ENV).toBe('development');
@@ -29,7 +30,7 @@ describe('settings', () => {
 
   test('numbers arrive as numbers', () => {
     expect(loadEnv({ API_PORT: '9000' }).API_PORT).toBe(9000);
-    expect(loadEnv({ SIGNER_MAX_NOTIONAL_PER_MIN_USDG: '1000' }).SIGNER_MAX_NOTIONAL_PER_MIN_USDG).toBe(1000n);
+    expect(loadEnv({ SIGNER_MAX_NOTIONAL_PER_MIN_USDC: '1000' }).SIGNER_MAX_NOTIONAL_PER_MIN_USDC).toBe(1000n);
   });
 
   test('need() names what is missing, and urlList() ignores blanks', () => {

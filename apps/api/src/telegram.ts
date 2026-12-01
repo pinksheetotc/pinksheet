@@ -1,11 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { formatUnits, verifyMessage, type Address, type Hex } from 'viem';
-import { and, asc, desc, eq, gt, isNull, sql, telegramBotState, telegramChallenges, telegramLinkCodes, telegramLinks, trades, positions, type Db } from '@plankton/db';
-import { acquireLease, releaseLease, telegramEventSubscriptions, telegramEventsAnnounced, telegramLpDaily, telegramPriceAlerts } from '@plankton/db';
+import { and, asc, desc, eq, gt, isNull, sql, telegramBotState, telegramChallenges, telegramLinkCodes, telegramLinks, trades, positions, type Db } from '@pinksheetsotc/db';
+import { acquireLease, releaseLease, telegramEventSubscriptions, telegramEventsAnnounced, telegramLpDaily, telegramPriceAlerts } from '@pinksheetsotc/db';
 import { dailyDue, dailyText, lpText, poolText, type PoolView } from './lp-updates.ts';
 import { wantsEvent, type MarketEvent } from './market-events.ts';
 import { MAX_ALERTS_PER_CHAT, alertHit, describeAlert, parseAlert, usd } from './price-alerts.ts';
-import type { Env } from '@plankton/config';
+import type { Env } from '@pinksheetsotc/config';
 
 type TelegramUpdate = { update_id: number; message?: { text?: string; chat: { id: number; type: string }; from?: { username?: string } } };
 type TelegramResult<T> = { ok: boolean; result: T };
@@ -32,7 +32,7 @@ function decimal(raw: string, decimals: number, places: number): string {
   return n.toLocaleString('en-US', { maximumFractionDigits: places });
 }
 
-const HELP = 'Plankton read-only bot\n/price SYMBOL — current Plankton price\n/prices — latest listed prices\n/positions — your open positions\n/trades — your latest fills\n/alert SYMBOL > PRICE — ping me when the price crosses (or <)\n/alerts — your price alerts\n/unalert ID — remove one (or /unalert all)\n/events on — halts, splits, earnings and close-only notices (or /events WYFI RCAT for some markets, /events off)\n/pool — the LP pool: value, share price, 24h and 7d change\n/lp — your LP position (linked wallet)\n/daily on — a daily LP summary after the US close (/daily off)\n/unlink — remove this Telegram link\n/help — commands\n\nLink your wallet in Plankton under Account & deposits → Telegram. Once linked, you get a message here whenever a keeper fills one of your orders (take-profit, stop-loss, limit, ladder or gasless market). This bot cannot place trades.';
+const HELP = 'Pinksheets read-only bot\n/price SYMBOL — current Pinksheets price\n/prices — latest listed prices\n/positions — your open positions\n/trades — your latest fills\n/alert SYMBOL > PRICE — ping me when the price crosses (or <)\n/alerts — your price alerts\n/unalert ID — remove one (or /unalert all)\n/events on — halts, splits, earnings and close-only notices (or /events WYFI RCAT for some markets, /events off)\n/pool — the LP pool: value, share price, 24h and 7d change\n/lp — your LP position (linked wallet)\n/daily on — a daily LP summary after the US close (/daily off)\n/unlink — remove this Telegram link\n/help — commands\n\nLink your wallet in Pinksheets under Account & deposits → Telegram. Once linked, you get a message here whenever a keeper fills one of your orders (take-profit, stop-loss, limit, ladder or gasless market). This bot cannot place trades.';
 const lastWalletLookup = new Map<string, number>();
 
 async function reply(env: Env, chatId: number, text: string): Promise<void> {
@@ -62,7 +62,7 @@ async function handleUpdate(update: TelegramUpdate, env: Env, db: Db, symbols: s
   if (command === '/start') {
     const token = args[0];
     if (!token || !/^[A-Za-z0-9_-]{40,50}$/.test(token)) {
-      await reply(env, Number(chatId), 'Welcome to Plankton. Link your wallet in Account & deposits → Telegram, then open the link and tap Start.\n\nUse /help for commands.');
+      await reply(env, Number(chatId), 'Welcome to Pinksheets. Link your wallet in Account & deposits → Telegram, then open the link and tap Start.\n\nUse /help for commands.');
       return;
     }
     const tokenHash = hash(token);
@@ -77,7 +77,7 @@ async function handleUpdate(update: TelegramUpdate, env: Env, db: Db, symbols: s
           .onConflictDoUpdate({ target: telegramLinks.wallet, set: { chatId, username: message.from?.username ?? null, linkedAt: new Date() } });
         return wallet;
       });
-      await reply(env, Number(chatId), linkedWallet ? `Wallet ${linkedWallet.slice(0, 6)}…${linkedWallet.slice(-4)} linked. Use /positions or /trades. This bot is read-only.` : 'That link expired or was already used. Create a fresh link in Plankton.');
+      await reply(env, Number(chatId), linkedWallet ? `Wallet ${linkedWallet.slice(0, 6)}…${linkedWallet.slice(-4)} linked. Use /positions or /trades. This bot is read-only.` : 'That link expired or was already used. Create a fresh link in Pinksheets.');
     } catch {
       await reply(env, Number(chatId), 'This Telegram chat is already linked to another wallet. Use /unlink there first.');
     }
@@ -99,7 +99,7 @@ async function handleUpdate(update: TelegramUpdate, env: Env, db: Db, symbols: s
       if (!mark?.priceE18) return `${symbol}: price unavailable${mark?.status ? ` (${mark.status})` : ''}`;
       return `${symbol}: $${decimal(mark.priceE18, 18, 4)}${mark.status && mark.status !== 'open' ? ` (${mark.status})` : ''}`;
     });
-    return void await reply(env, Number(chatId), `Plankton prices\n${lines.join('\n')}`);
+    return void await reply(env, Number(chatId), `Pinksheets prices\n${lines.join('\n')}`);
   }
   if (command === '/alert') {
     const req = parseAlert(args, symbols);
@@ -116,7 +116,7 @@ async function handleUpdate(update: TelegramUpdate, env: Env, db: Db, symbols: s
   if (command === '/pool') return void await reply(env, Number(chatId), poolText(await lp.getPool()));
   if (command === '/lp' || command === '/daily') {
     const linked = await db.select({ wallet: telegramLinks.wallet }).from(telegramLinks).where(eq(telegramLinks.chatId, chatId)).limit(1);
-    if (!linked[0]) return void await reply(env, Number(chatId), 'Link your wallet in Plankton under Account & deposits → Telegram first.');
+    if (!linked[0]) return void await reply(env, Number(chatId), 'Link your wallet in Pinksheets under Account & deposits → Telegram first.');
     if (command === '/lp') {
       const [pool, shares] = await Promise.all([lp.getPool(), lp.getShares(linked[0].wallet)]);
       return void await reply(env, Number(chatId), lpText(pool, shares));
@@ -172,13 +172,13 @@ async function handleUpdate(update: TelegramUpdate, env: Env, db: Db, symbols: s
     if (Date.now() - previousLookup < 30_000) return void await reply(env, Number(chatId), 'Please wait 30 seconds between wallet lookups.');
     lastWalletLookup.set(chatId, Date.now());
     const linked = await db.select({ wallet: telegramLinks.wallet }).from(telegramLinks).where(eq(telegramLinks.chatId, chatId)).limit(1);
-    if (!linked[0]) return void await reply(env, Number(chatId), 'Link your wallet in Plankton under Account & deposits → Telegram first.');
+    if (!linked[0]) return void await reply(env, Number(chatId), 'Link your wallet in Pinksheets under Account & deposits → Telegram first.');
     const wallet = linked[0].wallet;
     if (command === '/positions') {
       const rows = await db.select().from(positions).where(eq(positions.trader, wallet)).orderBy(asc(positions.marketId));
       const open = rows.filter((p) => BigInt(p.sizeE18) !== 0n);
       if (!open.length) return void await reply(env, Number(chatId), 'No open positions found.');
-      return void await reply(env, Number(chatId), `Open positions · ${wallet.slice(0, 6)}…${wallet.slice(-4)}\n${open.slice(0, 25).map((p) => `${symbolOf(p.marketId)} · size ${decimal(p.sizeE18, 18, 4)} · margin ${decimal(p.marginUsdg, 6, 2)} USDG`).join('\n')}`);
+      return void await reply(env, Number(chatId), `Open positions · ${wallet.slice(0, 6)}…${wallet.slice(-4)}\n${open.slice(0, 25).map((p) => `${symbolOf(p.marketId)} · size ${decimal(p.sizeE18, 18, 4)} · margin ${decimal(p.marginUsdc, 6, 2)} USDC`).join('\n')}`);
     }
     const rows = await db.select().from(trades).where(eq(trades.trader, wallet)).orderBy(desc(trades.at)).limit(10);
     if (!rows.length) return void await reply(env, Number(chatId), 'No indexed trades found.');
@@ -226,7 +226,7 @@ export function startTelegramBot({ env, db, symbols, symbolOf, getPrices, getMar
   const timer = setInterval(() => void poll(), 5_000);
   timer.unref();
 
-  // Price alerts: every 15 s, one replica checks every alert against the live Plankton price. An alert is deleted before
+  // Price alerts: every 15 s, one replica checks every alert against the live Pinksheets price. An alert is deleted before
   // its message is sent, so it can never fire twice.
   let checking = false;
   const checkAlerts = async () => {
@@ -327,7 +327,7 @@ export function startTelegramBot({ env, db, symbols, symbolOf, getPrices, getMar
 }
 
 export function createTelegramLinkMessage(wallet: string, nonce: string, expires: number): string {
-  return `Plankton Telegram link\nWallet: ${wallet.toLowerCase()}\nNonce: ${nonce}\nExpires: ${expires}`;
+  return `Pinksheets Telegram link\nWallet: ${wallet.toLowerCase()}\nNonce: ${nonce}\nExpires: ${expires}`;
 }
 
 export async function verifyTelegramLinkSignature(wallet: string, nonce: string, expires: number, signature: string): Promise<boolean> {

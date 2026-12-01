@@ -1,6 +1,6 @@
 import { createPublicClient, createWalletClient, fallback, http, nonceManager } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
-import { robinhoodChain } from './chain.ts';
+import { elysiumChain, robinhoodSourceChain } from './chain.ts';
 
 /**
  * Read client over an ordered list of RPC URLs (paid provider first, public RPC last).
@@ -9,13 +9,23 @@ import { robinhoodChain } from './chain.ts';
 export function createChainClient(rpcUrls: string[]) {
   const transports = rpcUrls.map((url) => http(url, { timeout: 10_000, retryCount: 1 }));
   return createPublicClient({
-    chain: robinhoodChain,
+    chain: elysiumChain,
     transport: transports.length === 1 ? transports[0]! : fallback(transports, { rank: false, retryCount: 1 }),
     batch: { multicall: true },
   });
 }
 
 export type ChainClient = ReturnType<typeof createChainClient>;
+
+/** Read-only EVM client for source-chain feeds. Never use it to submit settlement transactions. */
+export function createRobinhoodReadClient(rpcUrls: string[]): ChainClient {
+  const transports = rpcUrls.map((url) => http(url, { timeout: 10_000, retryCount: 1 }));
+  return createPublicClient({
+    chain: robinhoodSourceChain,
+    transport: transports.length === 1 ? transports[0]! : fallback(transports, { rank: false, retryCount: 1 }),
+    batch: { multicall: true },
+  }) as unknown as ChainClient;
+}
 
 type ChainWallet = ReturnType<typeof createChainWallet>;
 type WriteRequest = Parameters<ChainWallet['wallet']['writeContract']>[0];
@@ -52,7 +62,7 @@ export function createChainWallet(rpcUrls: string[], privateKey: `0x${string}`) 
   const transports = rpcUrls.map((url) => http(url, { timeout: 10_000, retryCount: 1 }));
   const wallet = createWalletClient({
     account,
-    chain: robinhoodChain,
+    chain: elysiumChain,
     transport: transports.length === 1 ? transports[0]! : fallback(transports, { rank: false, retryCount: 1 }),
   });
   return { account, wallet };

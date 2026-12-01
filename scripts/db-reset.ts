@@ -1,6 +1,6 @@
 // Empties the working tables. For a THROWAWAY test database only: each new local fork is a new chain, so rows from
 // an earlier fork would be wrong. Refuses to run unless FORK_DB_RESET=yes is set, so it cannot wipe a real database by accident.
-import { createDb, sql } from '@plankton/db';
+import { createDb, sql } from '@pinksheetsotc/db';
 
 if (process.env.FORK_DB_RESET !== 'yes') {
   console.error('refusing: set FORK_DB_RESET=yes to confirm this is a throwaway database');

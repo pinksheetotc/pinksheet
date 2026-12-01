@@ -14,7 +14,7 @@ remappings = [
   "@openzeppelin/contracts-upgradeable/=lib/openzeppelin-contracts-upgradeable/contracts/",
   "forge-std/=lib/forge-std/src/",
 ]
-# The scripts read ../config/markets.json and write ../deployments/4663.json.
+# The scripts read ../config/markets.json and write ../deployments/99901.json.
 fs_permissions = [
   { access = "read", path = "../config" },
   { access = "read-write", path = "../deployments" },
@@ -23,3 +23,7 @@ fs_permissions = [
 
 [lint]
 exclude_lints = ["block-timestamp", "unsafe-typecast", "reentrancy-events", "require-revert-in-loop", "uninitialized-local"]
+
+[rpc_endpoints]
+elysium = "https://rpc.elysium.kinetiq.xyz"
+robinhood_source = "https://rpc.mainnet.chain.robinhood.com"

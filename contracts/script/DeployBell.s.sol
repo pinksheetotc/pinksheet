@@ -8,28 +8,28 @@ import {BellOptionsBook} from "../src/BellOptionsBook.sol";
 import {BellSettlementOracle} from "../src/BellSettlementOracle.sol";
 import {IMarkOracle, ICounterVault, IExchangeMarketRisk} from "../src/interfaces/Interfaces.sol";
 
-/// @notice Deploys Bell contracts and a Counter implementation against an existing 4663 deployment.
+/// @notice Deploys Bell contracts and a Counter implementation against an existing 99901 deployment.
 /// Counter's owner must schedule and execute the implementation upgrade, then link the book after the delay.
 /// Opens stay disabled until source operators and quote operations have been verified.
 contract DeployBell is Script {
     function run() external {
-        require(block.chainid == 4663, "Robinhood Chain only");
+        require(block.chainid == 99901, "Elysium only");
         address owner = vm.envAddress("OWNER");
-        IERC20 usdg = IERC20(vm.envAddress("USDG"));
+        IERC20 usdc = IERC20(vm.envAddress("USDC"));
         CounterVault counter = CounterVault(vm.envAddress("COUNTER"));
         IMarkOracle markOracle = IMarkOracle(vm.envAddress("MARK_ORACLE"));
         IExchangeMarketRisk exchange = IExchangeMarketRisk(vm.envAddress("EXCHANGE"));
         address quoteSigner = vm.envAddress("QUOTE_SIGNER");
         address[] memory signers = vm.envAddress("SETTLEMENT_SIGNERS", ",");
         require(owner != address(0) && quoteSigner != address(0), "zero owner or quote signer");
-        require(address(usdg).code.length != 0 && address(counter).code.length != 0, "missing existing deployment");
+        require(address(usdc).code.length != 0 && address(counter).code.length != 0, "missing existing deployment");
         require(signers.length == 3, "three settlement signers required");
 
         vm.startBroadcast();
         CounterVault implementation = new CounterVault();
         BellSettlementOracle settlement = new BellSettlementOracle(owner, [signers[0], signers[1], signers[2]]);
         BellOptionsBook book = new BellOptionsBook(
-            owner, usdg, ICounterVault(address(counter)), markOracle, exchange, settlement, quoteSigner
+            owner, usdc, ICounterVault(address(counter)), markOracle, exchange, settlement, quoteSigner
         );
         vm.stopBroadcast();
 

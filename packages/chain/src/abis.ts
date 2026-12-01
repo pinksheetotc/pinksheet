@@ -1288,12 +1288,12 @@ export const exchangeAbi = [
     ],
     "outputs": [
       {
-        "name": "longRoomUsdg",
+        "name": "longRoomUsdc",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "shortRoomUsdg",
+        "name": "shortRoomUsdc",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -1418,7 +1418,7 @@ export const exchangeAbi = [
             "internalType": "uint16"
           },
           {
-            "name": "absOiCapUsdg",
+            "name": "absOiCapUsdc",
             "type": "uint128",
             "internalType": "uint128"
           },
@@ -1506,7 +1506,7 @@ export const exchangeAbi = [
   },
   {
     "type": "function",
-    "name": "counterReserveUsdg",
+    "name": "counterReserveUsdc",
     "inputs": [],
     "outputs": [
       {
@@ -1574,7 +1574,7 @@ export const exchangeAbi = [
         "internalType": "struct Exchange.Deps",
         "components": [
           {
-            "name": "usdg",
+            "name": "usdc",
             "type": "address",
             "internalType": "contract IERC20"
           },
@@ -1686,7 +1686,7 @@ export const exchangeAbi = [
             "internalType": "uint256"
           },
           {
-            "name": "feeUsdg",
+            "name": "feeUsdc",
             "type": "uint256",
             "internalType": "uint256"
           },
@@ -1718,7 +1718,7 @@ export const exchangeAbi = [
         "internalType": "bytes"
       },
       {
-        "name": "marginUsdg",
+        "name": "marginUsdc",
         "type": "uint128",
         "internalType": "uint128"
       }
@@ -1756,7 +1756,7 @@ export const exchangeAbi = [
             "internalType": "uint256"
           },
           {
-            "name": "feeUsdg",
+            "name": "feeUsdc",
             "type": "uint256",
             "internalType": "uint256"
           },
@@ -1846,7 +1846,7 @@ export const exchangeAbi = [
             "internalType": "uint16"
           },
           {
-            "name": "marginUsdg",
+            "name": "marginUsdc",
             "type": "uint128",
             "internalType": "uint128"
           },
@@ -1898,7 +1898,7 @@ export const exchangeAbi = [
             "internalType": "uint256"
           },
           {
-            "name": "feeUsdg",
+            "name": "feeUsdc",
             "type": "uint256",
             "internalType": "uint256"
           },
@@ -1992,7 +1992,7 @@ export const exchangeAbi = [
         "internalType": "struct Exchange.Deps",
         "components": [
           {
-            "name": "usdg",
+            "name": "usdc",
             "type": "address",
             "internalType": "contract IERC20"
           },
@@ -2278,7 +2278,7 @@ export const exchangeAbi = [
                 "internalType": "uint16"
               },
               {
-                "name": "absOiCapUsdg",
+                "name": "absOiCapUsdc",
                 "type": "uint128",
                 "internalType": "uint128"
               },
@@ -2439,7 +2439,7 @@ export const exchangeAbi = [
             "internalType": "uint256"
           },
           {
-            "name": "feeUsdg",
+            "name": "feeUsdc",
             "type": "uint256",
             "internalType": "uint256"
           },
@@ -2471,7 +2471,7 @@ export const exchangeAbi = [
         "internalType": "bytes"
       },
       {
-        "name": "marginUsdg",
+        "name": "marginUsdc",
         "type": "uint128",
         "internalType": "uint128"
       }
@@ -2698,7 +2698,7 @@ export const exchangeAbi = [
             "internalType": "uint16"
           },
           {
-            "name": "absOiCapUsdg",
+            "name": "absOiCapUsdc",
             "type": "uint128",
             "internalType": "uint128"
           },
@@ -2870,7 +2870,7 @@ export const exchangeAbi = [
   },
   {
     "type": "function",
-    "name": "traderUnrealizedPnlUsdg",
+    "name": "traderUnrealizedPnlUsdc",
     "inputs": [],
     "outputs": [
       {
@@ -3186,7 +3186,7 @@ export const exchangeAbi = [
         "internalType": "uint256"
       },
       {
-        "name": "marginUsdg",
+        "name": "marginUsdc",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -3561,7 +3561,7 @@ export const exchangeAbi = [
         "internalType": "bytes32"
       },
       {
-        "name": "amountUsdg",
+        "name": "amountUsdc",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -3580,7 +3580,7 @@ export const exchangeAbi = [
         "internalType": "bytes32"
       },
       {
-        "name": "amountUsdg",
+        "name": "amountUsdc",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -3611,7 +3611,7 @@ export const exchangeAbi = [
         "internalType": "uint256"
       },
       {
-        "name": "penaltyUsdg",
+        "name": "penaltyUsdc",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -3636,7 +3636,7 @@ export const exchangeAbi = [
         "internalType": "address"
       },
       {
-        "name": "amountUsdg",
+        "name": "amountUsdc",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -3679,13 +3679,13 @@ export const exchangeAbi = [
         "internalType": "uint256"
       },
       {
-        "name": "feeUsdg",
+        "name": "feeUsdc",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
       },
       {
-        "name": "realizedPnlUsdg",
+        "name": "realizedPnlUsdc",
         "type": "int256",
         "indexed": false,
         "internalType": "int256"
@@ -3837,7 +3837,7 @@ export const vaultAbi = [
   },
   {
     "type": "function",
-    "name": "MIN_WITHDRAW_USDG",
+    "name": "MIN_WITHDRAW_USDC",
     "inputs": [],
     "outputs": [
       {
@@ -3970,7 +3970,7 @@ export const vaultAbi = [
   },
   {
     "type": "function",
-    "name": "cashUsdg",
+    "name": "cashUsdc",
     "inputs": [],
     "outputs": [
       {
@@ -4064,7 +4064,7 @@ export const vaultAbi = [
     "name": "initialize",
     "inputs": [
       {
-        "name": "usdg_",
+        "name": "usdc_",
         "type": "address",
         "internalType": "contract IERC20"
       },
@@ -4149,7 +4149,7 @@ export const vaultAbi = [
   },
   {
     "type": "function",
-    "name": "navUsdg",
+    "name": "navUsdc",
     "inputs": [],
     "outputs": [
       {
@@ -4188,7 +4188,7 @@ export const vaultAbi = [
   },
   {
     "type": "function",
-    "name": "optionReserveUsdg",
+    "name": "optionReserveUsdc",
     "inputs": [],
     "outputs": [
       {
@@ -4646,7 +4646,7 @@ export const vaultAbi = [
   },
   {
     "type": "function",
-    "name": "usdg",
+    "name": "usdc",
     "inputs": [],
     "outputs": [
       {
@@ -5380,7 +5380,7 @@ export const payoutDeskAbi = [
         "internalType": "address"
       },
       {
-        "name": "amountUsdg",
+        "name": "amountUsdc",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -5758,7 +5758,7 @@ export const backstopAbi = [
     "type": "constructor",
     "inputs": [
       {
-        "name": "usdg_",
+        "name": "usdc_",
         "type": "address",
         "internalType": "contract IERC20"
       },
@@ -5800,7 +5800,7 @@ export const backstopAbi = [
         "internalType": "bytes32"
       },
       {
-        "name": "amountUsdg",
+        "name": "amountUsdc",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -5880,7 +5880,7 @@ export const backstopAbi = [
   },
   {
     "type": "function",
-    "name": "targetUsdg",
+    "name": "targetUsdc",
     "inputs": [],
     "outputs": [
       {
@@ -5906,7 +5906,7 @@ export const backstopAbi = [
   },
   {
     "type": "function",
-    "name": "usdg",
+    "name": "usdc",
     "inputs": [],
     "outputs": [
       {
@@ -6072,7 +6072,7 @@ export const bellOptionsBookAbi = [
         "internalType": "address"
       },
       {
-        "name": "usdg_",
+        "name": "usdc_",
         "type": "address",
         "internalType": "contract IERC20"
       },
@@ -6263,12 +6263,12 @@ export const bellOptionsBookAbi = [
             "internalType": "enum BellOptionsBook.OptionType"
           },
           {
-            "name": "payoutUsdg",
+            "name": "payoutUsdc",
             "type": "uint256",
             "internalType": "uint256"
           },
           {
-            "name": "premiumUsdg",
+            "name": "premiumUsdc",
             "type": "uint256",
             "internalType": "uint256"
           },
@@ -6388,7 +6388,7 @@ export const bellOptionsBookAbi = [
   },
   {
     "type": "function",
-    "name": "expiryExposureUsdg",
+    "name": "expiryExposureUsdc",
     "inputs": [
       {
         "name": "",
@@ -6420,7 +6420,7 @@ export const bellOptionsBookAbi = [
   },
   {
     "type": "function",
-    "name": "marketExposureUsdg",
+    "name": "marketExposureUsdc",
     "inputs": [
       {
         "name": "",
@@ -6524,7 +6524,7 @@ export const bellOptionsBookAbi = [
   },
   {
     "type": "function",
-    "name": "seriesExposureUsdg",
+    "name": "seriesExposureUsdc",
     "inputs": [
       {
         "name": "",
@@ -6612,17 +6612,17 @@ export const bellOptionsBookAbi = [
         "internalType": "uint256"
       },
       {
-        "name": "payoutUsdg",
+        "name": "payoutUsdc",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "premiumUsdg",
+        "name": "premiumUsdc",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "reservedUsdg",
+        "name": "reservedUsdc",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -6646,7 +6646,7 @@ export const bellOptionsBookAbi = [
   },
   {
     "type": "function",
-    "name": "totalExposureUsdg",
+    "name": "totalExposureUsdc",
     "inputs": [],
     "outputs": [
       {
@@ -6672,7 +6672,7 @@ export const bellOptionsBookAbi = [
   },
   {
     "type": "function",
-    "name": "usdg",
+    "name": "usdc",
     "inputs": [],
     "outputs": [
       {
@@ -6704,7 +6704,7 @@ export const bellOptionsBookAbi = [
   },
   {
     "type": "function",
-    "name": "walletMarketExposureUsdg",
+    "name": "walletMarketExposureUsdc",
     "inputs": [
       {
         "name": "",
@@ -6831,13 +6831,13 @@ export const bellOptionsBookAbi = [
         "internalType": "uint256"
       },
       {
-        "name": "payoutUsdg",
+        "name": "payoutUsdc",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
       },
       {
-        "name": "premiumUsdg",
+        "name": "premiumUsdc",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -6868,7 +6868,7 @@ export const bellOptionsBookAbi = [
         "internalType": "address"
       },
       {
-        "name": "amountUsdg",
+        "name": "amountUsdc",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -6893,7 +6893,7 @@ export const bellOptionsBookAbi = [
         "internalType": "enum BellOptionsBook.Outcome"
       },
       {
-        "name": "liabilityUsdg",
+        "name": "liabilityUsdc",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"

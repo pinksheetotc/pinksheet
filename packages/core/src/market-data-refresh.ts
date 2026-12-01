@@ -1,7 +1,7 @@
 import type { MarketData } from './eligibility.ts';
 
 // Builds the listing-rule figures (config/market-data.json) from Robinhood's public fundamentals and quotes, so the 14-day
-// freeze never depends on someone remembering to edit a file. Pure functions only: fetching lives in @plankton/ingest.
+// freeze never depends on someone remembering to edit a file. Pure functions only: fetching lives in @pinksheetsotc/ingest.
 
 /** The fields of Robinhood's public `fundamentals` answer that matter here (all numbers arrive as strings). */
 export interface FundamentalsRow {

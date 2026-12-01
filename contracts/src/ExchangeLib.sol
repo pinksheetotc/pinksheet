@@ -9,13 +9,13 @@ import {ExchangeMath as M} from "./ExchangeMath.sol";
 
 /// @notice The trade engine: opening, reducing, flipping, liquidating and the exit path. It runs by delegatecall on
 /// the Exchange's own storage (a linked library), which keeps the Exchange itself under the 24 KB contract size limit.
-/// Money always moves from and to the Exchange's own USDG balance.
+/// Money always moves from and to the Exchange's own USDC balance.
 library ExchangeLib {
     using SafeERC20 for IERC20;
 
     uint256 private constant BPS = M.BPS;
     uint256 private constant E18 = M.E18;
-    uint256 private constant USDG_SCALE = M.USDG_SCALE;
+    uint256 private constant USDC_SCALE = M.USDC_SCALE;
     uint256 private constant TOTAL_NET_BPS = 2_000; // all-markets net exposure: 20% of V
     uint256 private constant GLOBAL_BAD_DEBT_BPS = 200; // 2% of V
     uint256 private constant PROFIT_LIMIT_BPS = 200; // realised trader profit per hour: 2% of V
@@ -28,19 +28,19 @@ library ExchangeLib {
         bytes32 indexed marketId,
         int256 sizeDeltaE18,
         uint256 priceE18,
-        uint256 feeUsdg,
-        int256 realizedPnlUsdg,
+        uint256 feeUsdc,
+        int256 realizedPnlUsdc,
         uint8 path // 0 quote, 1 order, 2 closeAtMark, 3 liquidation
     );
     event PositionUpdated(
-        address indexed trader, bytes32 indexed marketId, int256 sizeE18, uint256 entryE18, uint256 marginUsdg
+        address indexed trader, bytes32 indexed marketId, int256 sizeE18, uint256 entryE18, uint256 marginUsdc
     );
     event Liquidated(
-        address indexed trader, bytes32 indexed marketId, uint256 markE18, uint256 penaltyUsdg, address liquidator
+        address indexed trader, bytes32 indexed marketId, uint256 markE18, uint256 penaltyUsdc, address liquidator
     );
-    event BadDebt(bytes32 indexed marketId, uint256 amountUsdg);
-    event BadDebtCovered(bytes32 indexed marketId, uint256 amountUsdg);
-    event ProfitDeferred(address indexed trader, uint256 amountUsdg, uint64 claimableAt);
+    event BadDebt(bytes32 indexed marketId, uint256 amountUsdc);
+    event BadDebtCovered(bytes32 indexed marketId, uint256 amountUsdc);
+    event ProfitDeferred(address indexed trader, uint256 amountUsdc, uint64 claimableAt);
 
     error UnknownMarket();
     error NoMark();
@@ -108,7 +108,7 @@ library ExchangeLib {
         IMarkOracle.Mark memory mk = s.oracle.markOf(marketId);
         _requireLiquidationWindow(s, marketId, d, mk);
 
-        uint256 V = s.vault.navUsdg();
+        uint256 V = s.vault.navUsdc();
         _accrue(d, V);
         uint256 netBefore = _absNet(d);
         _settleBorrow(s, d, p, marketId);
@@ -132,8 +132,8 @@ library ExchangeLib {
 
         // The Exchange holds `margin` for this position. Pay the penalty and the trader's remainder; the rest settles with the Counter.
         uint256 toLiquidator = penalty / 2;
-        if (toLiquidator > 0) s.usdg.safeTransfer(liquidator, toLiquidator);
-        if (penalty - toLiquidator > 0) s.usdg.safeTransfer(address(s.backstop), penalty - toLiquidator);
+        if (toLiquidator > 0) s.usdc.safeTransfer(liquidator, toLiquidator);
+        if (penalty - toLiquidator > 0) s.usdc.safeTransfer(address(s.backstop), penalty - toLiquidator);
         if (pnl > 0) {
             // A position drained by borrow can be liquidatable while in profit. That profit goes through the same
             // hourly limit and payout desk as any other close, never straight out of the vault.
@@ -142,7 +142,7 @@ library ExchangeLib {
             uint256 toTrader = equity > int256(penalty) ? uint256(equity) - penalty : 0;
             s.collateral[trader] += toTrader;
             uint256 toVault = margin - penalty - toTrader;
-            if (toVault > 0) s.usdg.safeTransfer(address(s.vault), toVault);
+            if (toVault > 0) s.usdc.safeTransfer(address(s.vault), toVault);
             if (equity < 0) _bad(s, marketId, d, uint256(-equity));
         }
 
@@ -155,7 +155,7 @@ library ExchangeLib {
     function recapitalise(State storage s, bytes32 marketId, uint256 amount, address from) external {
         Market storage d = s.markets[marketId];
         if (!d.exists) revert UnknownMarket();
-        s.usdg.safeTransferFrom(from, address(s.vault), amount);
+        s.usdc.safeTransferFrom(from, address(s.vault), amount);
         uint256 cleared = M.min(amount, d.badDebt);
         d.badDebt -= uint128(cleared);
         s.totalBadDebt -= cleared;
@@ -164,15 +164,15 @@ library ExchangeLib {
 
     // ================================================================== views
 
-    /// Room left on each side, in USDG notional, from net skew and gross OI caps against the Counter's NAV.
+    /// Room left on each side, in USDC notional, from net skew and gross OI caps against the Counter's NAV.
     function capacity(State storage s, bytes32 marketId)
         external
         view
-        returns (uint256 longRoomUsdg, uint256 shortRoomUsdg)
+        returns (uint256 longRoomUsdc, uint256 shortRoomUsdc)
     {
         Market storage d = s.markets[marketId];
         if (s.vault.deleveraging()) return (0, 0);
-        uint256 V = s.vault.navUsdg();
+        uint256 V = s.vault.navUsdc();
         int256 net = int256(uint256(d.longOI)) - int256(uint256(d.shortOI));
         int256 netCap = int256(V * d.cfg.netSkewBpsOfV / BPS);
         uint256 gross = uint256(d.longOI) + d.shortOI;
@@ -180,8 +180,8 @@ library ExchangeLib {
         uint256 grossRoom = grossCap > gross ? grossCap - gross : 0;
         int256 l = netCap - net;
         int256 sh = netCap + net;
-        longRoomUsdg = M.min(l > 0 ? uint256(l) : 0, grossRoom);
-        shortRoomUsdg = M.min(sh > 0 ? uint256(sh) : 0, grossRoom);
+        longRoomUsdc = M.min(l > 0 ? uint256(l) : 0, grossRoom);
+        shortRoomUsdc = M.min(sh > 0 ? uint256(sh) : 0, grossRoom);
     }
 
     /// Sum of all mark sequences: advances whenever any mark is published. The vault settles requests on it.
@@ -251,7 +251,7 @@ library ExchangeLib {
             if (block.timestamp > uint256(mk.updatedAt) + d.cfg.maxMarkAgeSec) revert StaleMark();
         }
 
-        uint256 V = s.vault.navUsdg();
+        uint256 V = s.vault.navUsdc();
         _accrue(d, V);
         uint256 netBefore = _absNet(d);
 
@@ -332,7 +332,7 @@ library ExchangeLib {
             uint256 loss = uint256(-pnl);
             uint256 paid = M.min(loss, released);
             credit = released - paid;
-            if (paid > 0) s.usdg.safeTransfer(address(s.vault), paid);
+            if (paid > 0) s.usdc.safeTransfer(address(s.vault), paid);
             if (loss > paid) _bad(s, t.id, d, loss - paid);
         }
     }
@@ -445,8 +445,8 @@ library ExchangeLib {
         view
         returns (uint256 fill)
     {
-        int256 skewBefore = (int256(uint256(d.longOI)) - int256(uint256(d.shortOI))) * int256(USDG_SCALE);
-        int256 tradeE18 = int256(M.notional(M.abs(delta), mark) * USDG_SCALE) * (delta > 0 ? int256(1) : int256(-1));
+        int256 skewBefore = (int256(uint256(d.longOI)) - int256(uint256(d.shortOI))) * int256(USDC_SCALE);
+        int256 tradeE18 = int256(M.notional(M.abs(delta), mark) * USDC_SCALE) * (delta > 0 ? int256(1) : int256(-1));
         fill = M.skewFill(mark, skewBefore, skewBefore + tradeE18, d.cfg.skewScaleE18);
         fill = delta > 0 ? fill * (BPS + spread) / BPS : fill * (BPS - spread) / BPS;
     }
@@ -525,7 +525,7 @@ library ExchangeLib {
         uint256 hour = block.timestamp / 1 hours;
         uint256 limit = V * PROFIT_LIMIT_BPS / BPS;
         uint256 used = s.profitInHour[hour];
-        paidNow = M.min(M.min(profit, limit > used ? limit - used : 0), s.vault.cashUsdg());
+        paidNow = M.min(M.min(profit, limit > used ? limit - used : 0), s.vault.cashUsdc());
         s.profitInHour[hour] = used + paidNow;
         if (paidNow > 0) s.vault.payOut(address(this), paidNow);
         uint256 deferred = profit - paidNow;
@@ -559,7 +559,7 @@ library ExchangeLib {
         uint256 take = M.min(owed, p.margin);
         p.margin -= uint128(take);
         d.marginTotal = M.sub128(d.marginTotal, take);
-        if (take > 0) s.usdg.safeTransfer(address(s.vault), take);
+        if (take > 0) s.usdc.safeTransfer(address(s.vault), take);
         if (owed > take) _bad(s, marketId, d, owed - take);
     }
 
@@ -633,7 +633,7 @@ library ExchangeLib {
 
     function _grossCap(Market storage d, uint256 V) private view returns (uint256 cap) {
         cap = V * d.cfg.grossOiBpsOfV / BPS;
-        uint256 absCap = d.cfg.absOiCapUsdg;
+        uint256 absCap = d.cfg.absOiCapUsdc;
         if (absCap != 0 && absCap < cap) cap = absCap;
     }
 }

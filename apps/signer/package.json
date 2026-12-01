@@ -1,12 +1,12 @@
 {
-  "name": "@plankton/signer",
+  "name": "@pinksheetsotc/signer",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@plankton/chain": "workspace:*",
-    "@plankton/config": "workspace:*",
-    "@plankton/core": "workspace:*",
-    "@plankton/ingest": "workspace:*",
+    "@pinksheetsotc/chain": "workspace:*",
+    "@pinksheetsotc/config": "workspace:*",
+    "@pinksheetsotc/core": "workspace:*",
+    "@pinksheetsotc/ingest": "workspace:*",
     "hono": "^4.13.14",
     "pino": "^10.4.0",
     "viem": "^2.57.13",

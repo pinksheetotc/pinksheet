@@ -13,7 +13,7 @@ import {MarketConfig, MarketState, SessionProfile} from "../src/ExchangeTypes.so
 /// (then anyone can call Exchange.applyMarket):
 ///   forge script script/ConfigureMarkets.s.sol --sig "schedule()"   --rpc-url <rpc> --broadcast --private-key <owner key>
 ///
-/// The sender of schedule() must be the contracts' owner. Optional env: INITIAL_V_USDG (default 50000e6, the R0 Counter size;
+/// The sender of schedule() must be the contracts' owner. Optional env: INITIAL_V_USDC (default 50000e6, the R0 Counter size;
 /// 100e6 for the B0 beta)
 /// is used only to size the skew scale so a trade to the net-skew cap pays about 0.75%.
 contract ConfigureMarkets is Script {
@@ -23,20 +23,20 @@ contract ConfigureMarkets is Script {
         address stockToken;
         address feed;
         uint32 chainlinkMaxAgeSec;
-        uint128 absOiCapUsdg;
+        uint128 absOiCapUsdc;
         bytes32 id;
     }
 
     function schedule() external {
         (MarkOracle oracle, Exchange exchange) = _contracts();
-        uint256 v = vm.envOr("INITIAL_V_USDG", uint256(50_000e6));
+        uint256 v = vm.envOr("INITIAL_V_USDC", uint256(50_000e6));
         Entry[] memory entries = _entries();
 
         vm.startBroadcast();
         for (uint256 i; i < entries.length; ++i) {
             Entry memory e = entries[i];
             oracle.scheduleConfig(e.id, _oracleConfig(e));
-            exchange.scheduleMarket(e.id, _marketConfig(e.micro, v, e.absOiCapUsdg, _isBeta()));
+            exchange.scheduleMarket(e.id, _marketConfig(e.micro, v, e.absOiCapUsdc, _isBeta()));
             console2.log("listed", e.symbol);
         }
         vm.stopBroadcast();
@@ -46,7 +46,9 @@ contract ConfigureMarkets is Script {
 
     function _oracleConfig(Entry memory e) internal view returns (IMarkOracle.OracleConfig memory) {
         return IMarkOracle.OracleConfig({
-            chainlinkFeed: e.feed,
+            // The feed configured in markets.json lives on the Robinhood source chain. Elysium cannot call it across
+            // chains, so the backend checks it over RH_RPC_URLS and every Elysium mark uses signer quorum.
+            chainlinkFeed: address(0),
             bandBps: 150,
             jumpBps: e.micro ? 3_000 : 2_000,
             maxAgeSec: 180,
@@ -61,7 +63,7 @@ contract ConfigureMarkets is Script {
     }
 
     /// Defaults from the spec (section 9, "calibrate on tape"), at the R0 leverage ceilings (micro 2x, small 3x).
-    function _marketConfig(bool micro, uint256 vUsdg, uint128 absOiCapUsdg, bool beta)
+    function _marketConfig(bool micro, uint256 vUsdc, uint128 absOiCapUsdc, bool beta)
         internal
         pure
         returns (MarketConfig memory c)
@@ -76,9 +78,9 @@ contract ConfigureMarkets is Script {
         c.netSkewBpsOfV = beta ? 2_000 : 400;
         c.grossOiBpsOfV = beta ? 6_000 : 1_200;
         c.positionBpsOfV = beta ? 1_000 : 100;
-        c.absOiCapUsdg = absOiCapUsdg; // 1% of the stock's daily dollar volume, from config/market-data.json (0 = no data, no extra cap)
+        c.absOiCapUsdc = absOiCapUsdc; // 1% of the stock's daily dollar volume, from config/market-data.json (0 = no data, no extra cap)
         // A trade from flat to the net-skew cap should pay ~0.75% on average: scale = netCap / (2 * 0.0075).
-        c.skewScaleE18 = (vUsdg * c.netSkewBpsOfV / 10_000) * 1e12 * 10_000 / 150;
+        c.skewScaleE18 = (vUsdc * c.netSkewBpsOfV / 10_000) * 1e12 * 10_000 / 150;
         c.feeBps = micro ? 12 : 8;
         c.borrowBaseBpsPerHour = 2;
         c.minHoldSec = 60;
@@ -105,12 +107,12 @@ contract ConfigureMarkets is Script {
     function _contracts() internal view returns (MarkOracle oracle, Exchange exchange) {
         // DEPLOYMENT_FILE (e.g. deployments/local.json) points a private test chain at its own address book.
         string memory dep =
-            vm.readFile(string.concat("../", vm.envOr("DEPLOYMENT_FILE", string("deployments/4663.json"))));
+            vm.readFile(string.concat("../", vm.envOr("DEPLOYMENT_FILE", string("deployments/99901.json"))));
         oracle = MarkOracle(vm.parseJsonAddress(dep, ".oracle"));
         exchange = Exchange(vm.parseJsonAddress(dep, ".exchange"));
     }
 
-    /// 1% of the stock's average daily dollar volume, in USDG (6 decimals), from ../config/market-data.json.
+    /// 1% of the stock's average daily dollar volume, in USDC (6 decimals), from ../config/market-data.json.
     /// Zero when the stock has no row, which leaves only the Counter-based caps. The mark service refuses opens on
     /// markets with no data anyway (see packages/core eligibility).
     function _absOiCap(string memory symbol) internal view returns (uint128) {
@@ -148,7 +150,7 @@ contract ConfigureMarkets is Script {
             // 6 hours unless the market says otherwise. The band and the liquidation agreement both trust Chainlink only
             // this long, so it must not cover a whole day of a stuck feed.
             e.chainlinkMaxAgeSec = vm.keyExists(json, ageKey) ? uint32(vm.parseJsonUint(json, ageKey)) : 21_600;
-            e.absOiCapUsdg = _absOiCap(e.symbol);
+            e.absOiCapUsdc = _absOiCap(e.symbol);
             // Must match packages/chain marketIdFor().
             e.id = keccak256(abi.encode("plankton.mkt.v1", e.symbol, e.stockToken));
             tmp[count++] = e;

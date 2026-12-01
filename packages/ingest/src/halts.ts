@@ -1,4 +1,4 @@
-import { zonedTimeToUtc } from '@plankton/core';
+import { zonedTimeToUtc } from '@pinksheetsotc/core';
 
 export interface Halt {
   symbol: string;

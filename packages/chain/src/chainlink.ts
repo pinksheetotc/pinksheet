@@ -1,5 +1,5 @@
 import { parseAbi, type Address } from 'viem';
-import type { Observation } from '@plankton/core';
+import type { Observation } from '@pinksheetsotc/core';
 import type { ChainClient } from './client.ts';
 
 export const AGGREGATOR_V3_ABI = parseAbi([

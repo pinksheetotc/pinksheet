@@ -22,7 +22,7 @@ import {
     IFeeRouter
 } from "./interfaces/Interfaces.sol";
 
-/// @notice Perpetuals against the Counter. Traders hold isolated USDG margin per market.
+/// @notice Perpetuals against the Counter. Traders hold isolated USDC margin per market.
 /// Price comes from the signed MarkOracle; execution price comes from an off-chain signed quote that the
 /// contract bounds (deviation from the mark, never better than the skew-impact price, fee range).
 /// Exits are never blocked: reduces work in every state, and `closeAtMark` needs no backend at all.
@@ -37,7 +37,7 @@ contract Exchange is IExchangeCounterView, EIP712Upgradeable, DelayedUpgrade {
         address trader;
         int256 sizeDeltaE18;
         uint256 execPriceE18;
-        uint256 feeUsdg;
+        uint256 feeUsdc;
         uint64 maxLeverageE18;
         uint64 markSequence;
         uint64 nonce;
@@ -54,14 +54,14 @@ contract Exchange is IExchangeCounterView, EIP712Upgradeable, DelayedUpgrade {
         bool triggerAbove;
         bool reduceOnly;
         uint16 maxSlippageBps;
-        uint128 marginUsdg;
+        uint128 marginUsdc;
         uint64 validAfter;
         uint64 expiry;
         uint64 nonce;
     }
 
     struct Deps {
-        IERC20 usdg;
+        IERC20 usdc;
         IMarkOracle oracle;
         ICounterVault vault;
         IBackstopFund backstop;
@@ -75,10 +75,10 @@ contract Exchange is IExchangeCounterView, EIP712Upgradeable, DelayedUpgrade {
     uint8 public constant MAX_QUOTE_SIGNERS = 3;
 
     bytes32 private constant QUOTE_TYPEHASH = keccak256(
-        "TradeQuote(bytes32 marketId,address trader,int256 sizeDeltaE18,uint256 execPriceE18,uint256 feeUsdg,uint64 maxLeverageE18,uint64 markSequence,uint64 nonce,uint64 expiry)"
+        "TradeQuote(bytes32 marketId,address trader,int256 sizeDeltaE18,uint256 execPriceE18,uint256 feeUsdc,uint64 maxLeverageE18,uint64 markSequence,uint64 nonce,uint64 expiry)"
     );
     bytes32 private constant ORDER_TYPEHASH = keccak256(
-        "Order(bytes32 marketId,address trader,uint8 kind,int256 sizeDeltaE18,uint16 sizeBps,uint256 triggerE18,bool triggerAbove,bool reduceOnly,uint16 maxSlippageBps,uint128 marginUsdg,uint64 validAfter,uint64 expiry,uint64 nonce)"
+        "Order(bytes32 marketId,address trader,uint8 kind,int256 sizeDeltaE18,uint16 sizeBps,uint256 triggerE18,bool triggerAbove,bool reduceOnly,uint16 maxSlippageBps,uint128 marginUsdc,uint64 validAfter,uint64 expiry,uint64 nonce)"
     );
 
     State internal s;
@@ -132,21 +132,21 @@ contract Exchange is IExchangeCounterView, EIP712Upgradeable, DelayedUpgrade {
     }
 
     function initialize(address owner_, Deps calldata d, address[] calldata quoteSigners) external initializer {
-        __EIP712_init("PlanktonExchange", "1");
+        __EIP712_init("PinksheetsExchange", "1");
         __DelayedUpgrade_init(owner_);
         if (
-            address(d.usdg) == address(0) || address(d.oracle) == address(0) || address(d.vault) == address(0)
+            address(d.usdc) == address(0) || address(d.oracle) == address(0) || address(d.vault) == address(0)
                 || address(d.backstop) == address(0) || address(d.firstLoss) == address(0)
                 || address(d.feeRouter) == address(0) || address(d.payoutDesk) == address(0)
         ) revert ZeroAddress();
-        s.usdg = d.usdg;
+        s.usdc = d.usdc;
         s.oracle = d.oracle;
         s.vault = d.vault;
         s.backstop = d.backstop;
         s.firstLoss = d.firstLoss;
         s.feeRouter = d.feeRouter;
         s.payoutDesk = d.payoutDesk;
-        d.usdg.forceApprove(address(d.feeRouter), type(uint256).max);
+        d.usdc.forceApprove(address(d.feeRouter), type(uint256).max);
         for (uint256 i; i < quoteSigners.length; ++i) {
             if (quoteSigners[i] == address(0) || isQuoteSigner[quoteSigners[i]]) revert AlreadySigner();
             if (quoteSignerCount == MAX_QUOTE_SIGNERS) revert SignerLimit();
@@ -170,7 +170,7 @@ contract Exchange is IExchangeCounterView, EIP712Upgradeable, DelayedUpgrade {
     function withdraw(uint256 amount) external {
         if (amount > s.collateral[msg.sender]) revert InsufficientCollateral();
         s.collateral[msg.sender] -= amount;
-        s.usdg.safeTransfer(msg.sender, amount);
+        s.usdc.safeTransfer(msg.sender, amount);
         emit Withdrawn(msg.sender, amount);
     }
 
@@ -186,8 +186,8 @@ contract Exchange is IExchangeCounterView, EIP712Upgradeable, DelayedUpgrade {
 
     // ------------------------------------------------------------------ trading
 
-    function execute(TradeQuote calldata q, bytes calldata quoteSig, uint128 marginUsdg) external {
-        _execute(msg.sender, q, quoteSig, marginUsdg, 0);
+    function execute(TradeQuote calldata q, bytes calldata quoteSig, uint128 marginUsdc) external {
+        _execute(msg.sender, q, quoteSig, marginUsdc, 0);
     }
 
     /// One transaction: permit, deposit and trade. A front-run permit does not block it.
@@ -199,11 +199,11 @@ contract Exchange is IExchangeCounterView, EIP712Upgradeable, DelayedUpgrade {
         bytes32 sig_s,
         TradeQuote calldata q,
         bytes calldata quoteSig,
-        uint128 marginUsdg
+        uint128 marginUsdc
     ) external {
         _permit(amount, deadline, v, r, sig_s);
         _deposit(msg.sender, amount);
-        _execute(msg.sender, q, quoteSig, marginUsdg, 0);
+        _execute(msg.sender, q, quoteSig, marginUsdc, 0);
     }
 
     /// One transaction: trade, then withdraw all free collateral.
@@ -212,7 +212,7 @@ contract Exchange is IExchangeCounterView, EIP712Upgradeable, DelayedUpgrade {
         uint256 bal = s.collateral[msg.sender];
         if (bal > 0) {
             s.collateral[msg.sender] = 0;
-            s.usdg.safeTransfer(msg.sender, bal);
+            s.usdc.safeTransfer(msg.sender, bal);
             emit Withdrawn(msg.sender, bal);
         }
     }
@@ -254,7 +254,7 @@ contract Exchange is IExchangeCounterView, EIP712Upgradeable, DelayedUpgrade {
         if (o.reduceOnly && !M.isReducing(size, want)) revert NotReducing();
         if (M.diffBps(q.execPriceE18, mark) > uint256(o.maxSlippageBps)) revert Slippage();
 
-        _execute(o.trader, q, quoteSig, o.marginUsdg, 1);
+        _execute(o.trader, q, quoteSig, o.marginUsdc, 1);
     }
 
     function cancelOrder(uint64 nonce) external {
@@ -294,7 +294,7 @@ contract Exchange is IExchangeCounterView, EIP712Upgradeable, DelayedUpgrade {
 
     // ------------------------------------------------------------------ views
 
-    function capacity(bytes32 marketId) external view returns (uint256 longRoomUsdg, uint256 shortRoomUsdg) {
+    function capacity(bytes32 marketId) external view returns (uint256 longRoomUsdc, uint256 shortRoomUsdc) {
         return ExchangeLib.capacity(s, marketId);
     }
 
@@ -302,11 +302,11 @@ contract Exchange is IExchangeCounterView, EIP712Upgradeable, DelayedUpgrade {
         return ExchangeLib.markEpoch(s);
     }
 
-    function traderUnrealizedPnlUsdg() external view returns (int256) {
+    function traderUnrealizedPnlUsdc() external view returns (int256) {
         return ExchangeLib.traderUnrealizedPnl(s);
     }
 
-    function counterReserveUsdg() external view returns (uint256) {
+    function counterReserveUsdc() external view returns (uint256) {
         return ExchangeLib.counterReserve(s);
     }
 
@@ -368,7 +368,7 @@ contract Exchange is IExchangeCounterView, EIP712Upgradeable, DelayedUpgrade {
     }
 
     function deps() external view returns (Deps memory) {
-        return Deps(s.usdg, s.oracle, s.vault, s.backstop, s.firstLoss, s.feeRouter, s.payoutDesk);
+        return Deps(s.usdc, s.oracle, s.vault, s.backstop, s.firstLoss, s.feeRouter, s.payoutDesk);
     }
 
     // ------------------------------------------------------------------ admin: markets (list and tighten instantly, loosen after 24h)
@@ -448,13 +448,13 @@ contract Exchange is IExchangeCounterView, EIP712Upgradeable, DelayedUpgrade {
     // ================================================================== internals
 
     function _deposit(address trader, uint256 amount) private {
-        s.usdg.safeTransferFrom(trader, address(this), amount);
+        s.usdc.safeTransferFrom(trader, address(this), amount);
         s.collateral[trader] += amount;
         emit Deposited(trader, amount);
     }
 
     function _permit(uint256 amount, uint256 deadline, uint8 v, bytes32 r, bytes32 sig_s) private {
-        try IERC20Permit(address(s.usdg)).permit(msg.sender, address(this), amount, deadline, v, r, sig_s) {} catch {}
+        try IERC20Permit(address(s.usdc)).permit(msg.sender, address(this), amount, deadline, v, r, sig_s) {} catch {}
     }
 
     function _execute(address trader, TradeQuote calldata q, bytes calldata sig, uint256 margin, uint8 path) private {
@@ -470,7 +470,7 @@ contract Exchange is IExchangeCounterView, EIP712Upgradeable, DelayedUpgrade {
                 q.marketId,
                 q.sizeDeltaE18,
                 q.execPriceE18,
-                q.feeUsdg,
+                q.feeUsdc,
                 margin,
                 q.maxLeverageE18,
                 q.markSequence,
@@ -490,7 +490,7 @@ contract Exchange is IExchangeCounterView, EIP712Upgradeable, DelayedUpgrade {
                     q.trader,
                     q.sizeDeltaE18,
                     q.execPriceE18,
-                    q.feeUsdg,
+                    q.feeUsdc,
                     q.maxLeverageE18,
                     q.markSequence,
                     q.nonce,
@@ -514,7 +514,7 @@ contract Exchange is IExchangeCounterView, EIP712Upgradeable, DelayedUpgrade {
                     o.triggerAbove,
                     o.reduceOnly,
                     o.maxSlippageBps,
-                    o.marginUsdg,
+                    o.marginUsdc,
                     o.validAfter,
                     o.expiry,
                     o.nonce

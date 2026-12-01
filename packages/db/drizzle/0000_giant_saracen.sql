@@ -32,7 +32,7 @@ CREATE TABLE "positions" (
 	"market_id" text NOT NULL,
 	"size_e18" numeric(78, 0) NOT NULL,
 	"entry_e18" numeric(78, 0) NOT NULL,
-	"margin_usdg" numeric(78, 0) NOT NULL,
+	"margin_usdc" numeric(78, 0) NOT NULL,
 	"opened_at" timestamp with time zone,
 	"updated_block" bigint NOT NULL,
 	CONSTRAINT "positions_trader_market_id_pk" PRIMARY KEY("trader","market_id")
@@ -47,8 +47,8 @@ CREATE TABLE "trades" (
 	"market_id" text NOT NULL,
 	"size_delta_e18" numeric(78, 0) NOT NULL,
 	"price_e18" numeric(78, 0) NOT NULL,
-	"fee_usdg" numeric(78, 0) NOT NULL,
-	"realized_pnl_usdg" numeric(78, 0) NOT NULL,
+	"fee_usdc" numeric(78, 0) NOT NULL,
+	"realized_pnl_usdc" numeric(78, 0) NOT NULL,
 	"path" smallint NOT NULL,
 	CONSTRAINT "trades_tx_hash_log_index_pk" PRIMARY KEY("tx_hash","log_index")
 );

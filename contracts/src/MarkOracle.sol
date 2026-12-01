@@ -55,7 +55,7 @@ contract MarkOracle is IMarkOracle, EIP712, Ownable2Step {
     error SignerLimit();
     error AlreadySigner();
 
-    constructor(address owner_, address[] memory initialSigners) EIP712("PlanktonMark", "1") Ownable(owner_) {
+    constructor(address owner_, address[] memory initialSigners) EIP712("PinksheetsMark", "1") Ownable(owner_) {
         for (uint256 i; i < initialSigners.length; ++i) {
             if (initialSigners[i] == address(0) || isSigner[initialSigners[i]]) revert BadSignature();
             if (signerCount == MAX_SIGNERS) revert SignerLimit();

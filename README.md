@@ -1,74 +1,99 @@
-# Plankton
+# PinksheetsOTC
 
-Perpetuals on small-cap Robinhood Stock Tokens, on Robinhood Chain (4663), settled in USDG. Traders go long or short with isolated USDG margin against one LP pool, the Counter. Marks come from Chainlink equity feeds and Robinhood's public quotes, never from on-chain pools, and `closeAtMark` lets any trader exit with no backend at all.
+PinksheetsOTC provides OTC perpetual markets settled in USDC on Elysium. Robinhood Chain is a read-only source for stock-token identity and reference prices; Pinksheets trading, collateral and settlement run on Elysium.
 
-**CA:** `0x9f0692785990bcb7f8c36d979a86fe5fcf31c7c3`
+## Chain configuration
 
-## Layout
-
-| Path | What it is |
+| Setting | Value |
 | --- | --- |
-| `contracts/` | Solidity (Foundry): `MarkOracle`, `Exchange` + `ExchangeLib`, `CounterVault`, `FeeRouter`, `PayoutDesk`, Backstop Fund and First-Loss tranche |
-| `apps/mark` | Mark service: aggregates the sources and publishes signed marks |
-| `apps/signer` | Signer service, one per key (quote or mark role) |
-| `apps/api` | Public API: quotes, orders, `closeAtMark` calldata, the price feed, the Tape's market context and the MCP server |
-| `apps/keeper` | Executes trader-signed orders, liquidations and vault settlement |
-| `apps/indexer` | Indexes contract events into Postgres |
-| `packages/` | Shared code: `core` (pricing, risk, sessions), `chain` (ABIs, typed data, reads), `db`, `ingest`, `config` |
-| `web/` | Website and trading terminal (React + Vite) |
-| `config/` | Markets, market data and the exchange calendar |
+| Elysium chain ID | `99901` |
+| Elysium RPC | `https://rpc.elysium.kinetiq.xyz` |
+| Gas | HYPE, supplied by the wallet |
+| Settlement token | USDC, 6 decimals, `0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65` |
+| Elysium explorer | [elysium.kinetiq.xyz/explorer](https://elysium.kinetiq.xyz/explorer) |
+| Robinhood source chain | Chain ID `4663`, read-only |
 
-## Setup
+The Elysium USDC contract does not expose `nonces`; the app uses ERC-20 approvals instead of EIP-2612 permits. A wallet must approve USDC before a deposit or trade that requires additional collateral. Keep HYPE on Elysium for transaction gas.
 
-Needs [Bun](https://bun.sh) 1.4+, [Foundry](https://getfoundry.sh) and Postgres 16 for the services.
+## What is included
+
+| Path | Responsibility |
+| --- | --- |
+| `apps/api` | Quotes, account views, market data and read-only MCP API |
+| `apps/mark` | Market mark aggregation and optional on-chain publishing |
+| `apps/signer` | Isolated quote and mark signing services |
+| `apps/keeper` | Orders, liquidations and settlement actions |
+| `apps/indexer` | Contract event indexing into Postgres |
+| `packages/core` | Pricing, risk, market sessions and eligibility |
+| `packages/chain` | Elysium transaction client, read-only Robinhood client, ABIs and typed data |
+| `packages/db` | Postgres schema and migrations |
+| `packages/ingest` | Robinhood, SEC and Nasdaq market data inputs |
+| `contracts` | Solidity contracts and Foundry scripts |
+| `app` | Temporary frontend integration shell for the frontend developer |
+
+The existing market list retains Robinhood Chain stock-token addresses as identifiers. Those addresses are not assumed to be deployed on Elysium. Market IDs are built from the symbol and source token address; Robinhood's public quote API supplies stock-token quotes, and Chainlink feeds are read over the separate Robinhood Chain RPC. Since Elysium cannot call a feed on Robinhood Chain, its oracle uses signer quorum for every mark. Configure at least two independent mark signers. Trades execute against the Elysium deployment.
+
+## API surface
+
+| Route | Purpose |
+| --- | --- |
+| `GET /health`, `GET /v1/config` | Service and chain configuration |
+| `GET /v1/markets`, `GET /v1/feed`, `GET /v1/feed/:symbol` | Listed markets and signed Elysium marks |
+| `GET /v1/quote/preview`, `POST /v1/quote/trade`, `POST /v1/quote/close` | Preview and signed trade quotes |
+| `POST /v1/orders`, `GET /v1/orders/:trader/:nonce`, `DELETE /v1/orders/:nonce` | Conditional orders |
+| `GET /v1/accounts/:addr/state`, `GET /v1/accounts/:addr/trades` | Account and position state |
+| `GET /v1/counter`, `GET /v1/counter/history` | LP pool state and history |
+| `GET /v1/scanner`, `/v1/halts`, `/v1/filings`, `/v1/catalysts` | Market context and company events |
+
+Trade quotes include `approvalRequired` and return `permit: null`. Frontends should check `usdcAllowanceExchange` from account state and approve USDC on Elysium when needed. Robinhood feeds are source data, not transaction endpoints.
+
+## Backend setup
+
+Needs Bun 1.4+, Foundry and Postgres. Copy `.env.example` to `.env` and `contracts/.env.example` to `contracts/.env`, then fill in the values needed for the services you are running. Both `.env` files are ignored by Git. The root file has the backend service settings; the contracts file has deployment addresses and the deployer key.
 
 ```sh
-git clone <repo>
 bun install
-cp .env.example .env   # then fill it in
-```
-
-The contract libraries (forge-std, OpenZeppelin) are vendored in `contracts/lib`, so there is nothing else to fetch.
-
-## Test
-
-```sh
-cd contracts && forge test     # contracts
-bun run typecheck              # TypeScript
-bun run test                   # packages and apps
-bun run test:web               # website
-```
-
-## Run
-
-```sh
+cp .env.example .env
+cp contracts/.env.example contracts/.env
 bun run db:migrate
-bun run dev:signer    # once per signing key
-bun run dev:mark
+```
+
+Start services in separate shells:
+
+```sh
 bun run dev:api
+bun run dev:mark
+bun run dev:signer
 bun run dev:keeper
 bun run dev:indexer
-bun run dev:web
 ```
 
-## Public market data
-
-Read-only routes that need no key and allow any origin:
-
-| Route | What it returns |
-| --- | --- |
-| `GET /v1/feed`, `/v1/feed/:symbol` | The on-chain mark for each market, with its age and an ETag |
-| `GET /v1/scanner` | Runner scanner: change, gap, extended-hours move, volume against the 30-day average, float turnover, 52-week range and signal tags |
-| `GET /v1/halts` | Nasdaq trading halts over the last three days with reasons in words; `?listed=1` for our markets only |
-| `GET /v1/filings`, `/v1/filings/:symbol` | SEC EDGAR filings for listed companies, tagged (offering, shelf, dilution, charter change, listing notice...); `?flagged=1` keeps medium and high importance |
-| `GET /v1/catalysts` | Next earnings date, timing and estimate, the last quarter's surprise, and Stock Token corporate actions |
-
-Each Tape source is cached in the API and refreshed in the background, so a slow upstream shows as an older `updatedAt` rather than an error. Filings need each market's `secCik` in `config/markets.json`.
-
-`POST /mcp` is a read-only Model Context Protocol server (HTTP, JSON answers, no sessions). Its tools (`list_markets`, `get_prices`, `get_price_sources`, `get_scanner`, `get_halts`, `get_filings`, `get_catalysts`, `preview_trade`, `get_account`, `get_leaderboard`, `get_solvency`, `get_listing_rules`) read the routes above in-process under the caller's rate limit. It signs nothing and sends no transactions.
+The API and indexer need `DATABASE_URL`. The mark publisher and keeper also need deployed contract addresses and funded service wallets. Users pay Elysium gas in HYPE themselves.
 
 ## Contracts
 
-`bun run abi` regenerates `packages/chain/src/abis.ts` after `forge build`, so the backend can never drift from the contracts. Deployed addresses live in `deployments/4663.json`; `contracts/script/ConfigureMarkets.s.sol` registers the markets in `config/markets.json` (a new market is live in the owner's transaction; loosening the risk on a listed market waits 24 hours on-chain).
+```sh
+cd contracts
+forge build
+forge test
+```
 
-Not offered to US persons or residents of other restricted regions.
+Deployment reads `OWNER`, `GUARDIAN`, `TREASURY`, `MARK_SIGNERS`, and `QUOTE_SIGNERS`, and requires the deployer to pay HYPE gas. `Deploy.s.sol` refuses to deploy unless the chain ID is `99901` and the configured USDC address has contract code. The first deployment writes `deployments/99901.json`; the tracked example is `deployments/99901.example.json`.
+
+Configure the market list only after checking source token addresses, price availability, and market eligibility. The checked-in config is inherited from the Robinhood source and should be reviewed before a production listing.
+
+## Frontend placeholder
+
+The root Next.js page is intentionally only an integration shell. The API exposes its current route behavior in `apps/api/src/index.ts`; the frontend developer can replace the shell with the product UI.
+
+```sh
+bun run dev:web
+```
+
+## Local chain fork
+
+Windows developers can use `scripts/fork-setup.ps1` and `scripts/fork-stack.ps1` for a local Anvil fork of Elysium. The setup writes local contract addresses to the ignored `deployments/local.json`; it does not touch the main deployment file. See [the local fork notes](docs/local-fork.md).
+
+## Git remotes
+
+`origin` targets the private deployment repository. Push private commits with `git push origin main`. `public-origin` targets the public project repository; `python3 scripts/sync-public.py` publishes a public-identity mirror to its `main` branch. Run the public sync after each private milestone push. Do not commit `.env` or deployment secrets.

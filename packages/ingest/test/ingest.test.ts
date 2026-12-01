@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { parseE18 } from '@plankton/core';
+import { parseE18 } from '@pinksheetsotc/core';
 import { activeHalts, corporateActionFreeze, parseHaltsRss, rhReading, type RhAsset, type RhCorpAction, type RhQuote } from '../src/index.ts';
 
 const TOKEN = '0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9';

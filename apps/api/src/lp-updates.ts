@@ -1,14 +1,14 @@
 /** What the Counter looks like now, with its share price a day and a week ago (null before the history exists). */
 export interface PoolView {
-  navUsdg: bigint;
+  navUsdc: bigint;
   navPerShareE18: bigint;
   totalShares: bigint;
   pps24hAgo: bigint | null;
   pps7dAgo: bigint | null;
 }
 
-const usdg = (raw: bigint) => `$${(Number(raw) / 1e6).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-/** Share price in USDG per share-dollar: 1e9 shares were minted per USDG, so 1e15 per share is $1.0000. */
+const usdc = (raw: bigint) => `$${(Number(raw) / 1e6).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** Share price in USDC per share-dollar: 1e9 shares were minted per USDC, so 1e15 per share is $1.0000. */
 const sharePrice = (pps: bigint) => (Number(pps) / 1e15).toFixed(4);
 const valueOf = (shares: bigint, pps: bigint) => (shares * pps) / 10n ** 18n;
 
@@ -23,21 +23,21 @@ export function poolText(p: PoolView): string {
   const day = pctChange(p.navPerShareE18, p.pps24hAgo);
   const week = pctChange(p.navPerShareE18, p.pps7dAgo);
   return [
-    '🏦 Plankton Counter (the LP pool)',
-    `Pool value: ${usdg(p.navUsdg)}`,
+    '🏦 Pinksheets Counter (the LP pool)',
+    `Pool value: ${usdc(p.navUsdc)}`,
     `Share price: ${sharePrice(p.navPerShareE18)}${day ? ` · 24h ${day}` : ''}${week ? ` · 7d ${week}` : ''}`,
     'LPs earn trading fees and take the other side of trades. Share price moves only with results, not deposits.',
   ].join('\n');
 }
 
 export function lpText(p: PoolView, shares: bigint): string {
-  if (shares === 0n) return 'Your linked wallet holds no Counter shares. Deposit in Plankton under Counter to become an LP.';
+  if (shares === 0n) return 'Your linked wallet holds no Counter shares. Deposit in Pinksheets under Counter to become an LP.';
   const value = valueOf(shares, p.navPerShareE18);
   const pctOfPool = p.totalShares > 0n ? Number((shares * 10_000n) / p.totalShares) / 100 : 0;
-  const lines = [`💧 Your Counter position`, `Value: ${usdg(value)} · ${pctOfPool.toFixed(2)}% of the pool`];
+  const lines = [`💧 Your Counter position`, `Value: ${usdc(value)} · ${pctOfPool.toFixed(2)}% of the pool`];
   if (p.pps24hAgo !== null) {
     const diff = value - valueOf(shares, p.pps24hAgo);
-    lines.push(`24h: ${diff >= 0n ? '+' : '-'}${usdg(diff < 0n ? -diff : diff)} (${pctChange(p.navPerShareE18, p.pps24hAgo)})`);
+    lines.push(`24h: ${diff >= 0n ? '+' : '-'}${usdc(diff < 0n ? -diff : diff)} (${pctChange(p.navPerShareE18, p.pps24hAgo)})`);
   }
   return lines.join('\n');
 }

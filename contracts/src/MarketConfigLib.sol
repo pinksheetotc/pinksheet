@@ -74,7 +74,7 @@ library MarketConfigLib {
                 || n.openGuardSec < o.openGuardSec || n.openGuardSpreadBps < o.openGuardSpreadBps
                 || n.openGuardPositionBpsOfV > o.openGuardPositionBpsOfV
         ) return true;
-        if (o.absOiCapUsdg != 0 && (n.absOiCapUsdg == 0 || n.absOiCapUsdg > o.absOiCapUsdg)) return true;
+        if (o.absOiCapUsdc != 0 && (n.absOiCapUsdc == 0 || n.absOiCapUsdc > o.absOiCapUsdc)) return true;
         for (uint256 i = 1; i < 6; ++i) {
             SessionProfile storage a = o.profiles[i];
             SessionProfile calldata b = n.profiles[i];

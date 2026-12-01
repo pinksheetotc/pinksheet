@@ -37,7 +37,7 @@ struct MarketConfig {
     uint16 netSkewBpsOfV;
     uint16 grossOiBpsOfV;
     uint16 positionBpsOfV;
-    uint128 absOiCapUsdg; // 0 = no absolute cap
+    uint128 absOiCapUsdc; // 0 = no absolute cap
     uint256 skewScaleE18;
     uint16 feeBps;
     uint16 borrowBaseBpsPerHour;
@@ -54,7 +54,7 @@ struct MarketConfig {
 struct Market {
     MarketConfig cfg;
     bool exists;
-    uint128 longOI; // USDG notional at entry
+    uint128 longOI; // USDC notional at entry
     uint128 shortOI;
     uint128 longSize; // token units E18
     uint128 shortSize;
@@ -73,7 +73,7 @@ struct PendingMarket {
 struct Position {
     int256 size; // signed, token units E18
     uint256 entry; // E18
-    uint128 margin; // USDG
+    uint128 margin; // USDC
     uint64 openedAt; // last time the position was opened or increased
     uint64 openedBlock;
     uint256 borrowSnap; // borrow index at the last settlement
@@ -95,7 +95,7 @@ struct Trade {
 
 /// Everything the trade engine reads and writes, so it can live in a linked library.
 struct State {
-    IERC20 usdg;
+    IERC20 usdc;
     IMarkOracle oracle;
     ICounterVault vault;
     IBackstopFund backstop;

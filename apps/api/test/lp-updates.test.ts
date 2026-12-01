@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { dailyDue, dailyText, lpText, pctChange, poolText, type PoolView } from '../src/lp-updates.ts';
 
-// 700 USDG pool, 700e9 shares, share price $1.0012 now, $1.0000 a day ago, $0.9950 a week ago.
+// 700 USDC pool, 700e9 shares, share price $1.0012 now, $1.0000 a day ago, $0.9950 a week ago.
 const pool: PoolView = {
-  navUsdg: 700_840_000n,
+  navUsdc: 700_840_000n,
   navPerShareE18: 1_001_200_000_000_000n,
   totalShares: 700_000_000_000n,
   pps24hAgo: 1_000_000_000_000_000n,

@@ -56,13 +56,13 @@ contract PayoutDesk is IPayoutDesk, Ownable2Step {
         emit GuardianChanged(guardian_);
     }
 
-    function defer(address trader, uint256 amountUsdg) external returns (uint64 claimableAt) {
+    function defer(address trader, uint256 amountUsdc) external returns (uint64 claimableAt) {
         if (msg.sender != exchange) revert NotExchange();
         claimableAt = uint64(block.timestamp) + DELAY;
         uint256 id = nextClaimId++;
-        claims[id] = Claim(trader, uint128(amountUsdg), claimableAt, 0, false);
-        outstanding += amountUsdg;
-        emit Deferred(id, trader, amountUsdg, claimableAt);
+        claims[id] = Claim(trader, uint128(amountUsdc), claimableAt, 0, false);
+        outstanding += amountUsdc;
+        emit Deferred(id, trader, amountUsdc, claimableAt);
     }
 
     /// Anyone may trigger a claim; the money always goes to the trader. Reverts (and stays claimable) if the vault is short of cash.

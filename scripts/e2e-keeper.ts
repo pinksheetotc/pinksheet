@@ -4,7 +4,7 @@
 //   3. A position that falls below maintenance margin is liquidated by the keeper.
 // Run after `scripts/e2e-fork.ts` (that gives the Counter its money). Needs fork-setup + fork-stack with DATABASE_URL set.
 import { erc20Abi, type Hex } from 'viem';
-import { loadDeployment, loadMarkets } from '@plankton/config';
+import { loadDeployment, loadMarkets } from '@pinksheetsotc/config';
 import {
   chainTimeSec,
   createChainClient,
@@ -19,8 +19,8 @@ import {
   toJson,
   vaultAbi,
   writeWithGasMargin,
-} from '@plankton/chain';
-import { formatE18, formatUsdg } from '@plankton/core';
+} from '@pinksheetsotc/chain';
+import { formatE18, formatUsdc } from '@pinksheetsotc/core';
 import { z } from 'zod';
 
 const RPC = 'http://127.0.0.1:8545';
@@ -69,33 +69,33 @@ async function sizing() {
   const [mark, cfg, nav] = await Promise.all([
     client.readContract({ address: dep.oracle, abi: oracleAbi, functionName: 'markOf', args: [market] }),
     client.readContract({ address: dep.exchange, abi: exchangeAbi, functionName: 'configOf', args: [market] }),
-    client.readContract({ address: dep.vault, abi: vaultAbi, functionName: 'navUsdg' }),
+    client.readContract({ address: dep.vault, abi: vaultAbi, functionName: 'navUsdc' }),
   ]);
   if (nav < 1_000_000_000n) throw new Error('the Counter is empty: run scripts/e2e-fork.ts first');
   const prof = cfg.profiles[mark.status]!;
   // The single-position cap in force right now, from the API: it already accounts for the Counter's current rung (B0, R0, ...).
-  const board = (await api('GET', '/v1/markets')).json as unknown as Array<{ symbol: string; trading: { positionCapUsdg: string } | null }>;
+  const board = (await api('GET', '/v1/markets')).json as unknown as Array<{ symbol: string; trading: { positionCapUsdc: string } | null }>;
   const row = board.find((m) => m.symbol === SYMBOL);
   if (!row?.trading) throw new Error(`the API has no limits for ${SYMBOL}`);
-  const capUsd = Number(row.trading.positionCapUsdg) / 1e6;
+  const capUsd = Number(row.trading.positionCapUsdc) / 1e6;
   // 40%, not more: the open guard (the first minutes after a market opens) halves the ticket size.
   const notional = capUsd * 0.4;
   const price = Number(mark.priceE18) / 1e18;
   const lev = (Number(prof.maxLeverageE18) / 1e18) * 0.85;
-  return { mark, cfg, sizeE18: BigInt(Math.floor((notional / price) * 1e6)) * 10n ** 12n, marginUsdg: BigInt(Math.ceil((notional / lev) * 1e6)) };
+  return { mark, cfg, sizeE18: BigInt(Math.floor((notional / price) * 1e6)) * 10n ** 12n, marginUsdc: BigInt(Math.ceil((notional / lev) * 1e6)) };
 }
 
 const quoteResponse = z.object({ quote: quoteWire, signature: sigSchema });
 async function openLong() {
   const s = await sizing();
-  const r = await api('POST', '/v1/quote/trade', { market: SYMBOL, trader: trader.account.address, sizeDeltaE18: s.sizeE18, marginUsdg: s.marginUsdg });
+  const r = await api('POST', '/v1/quote/trade', { market: SYMBOL, trader: trader.account.address, sizeDeltaE18: s.sizeE18, marginUsdc: s.marginUsdc });
   if (r.status !== 200) throw new Error(`quote refused: ${JSON.stringify(r.json)}`);
   const q = quoteResponse.parse(r.json);
-  await send(trader, { address: dep.usdg, abi: erc20Abi, functionName: 'approve', args: [dep.exchange, 2n ** 255n] });
-  await send(trader, { address: dep.exchange, abi: exchangeAbi, functionName: 'deposit', args: [s.marginUsdg + q.quote.feeUsdg] });
-  await send(trader, { address: dep.exchange, abi: exchangeAbi, functionName: 'execute', args: [q.quote, q.signature, s.marginUsdg] });
+  await send(trader, { address: dep.usdc, abi: erc20Abi, functionName: 'approve', args: [dep.exchange, 2n ** 255n] });
+  await send(trader, { address: dep.exchange, abi: exchangeAbi, functionName: 'deposit', args: [s.marginUsdc + q.quote.feeUsdc] });
+  await send(trader, { address: dep.exchange, abi: exchangeAbi, functionName: 'execute', args: [q.quote, q.signature, s.marginUsdc] });
   const p = await position();
-  ok(`long open: ${formatE18(p.size, 4)} ${SYMBOL}, margin ${formatUsdg(BigInt(p.margin))} USDG`);
+  ok(`long open: ${formatE18(p.size, 4)} ${SYMBOL}, margin ${formatUsdc(BigInt(p.margin))} USDC`);
   return s;
 }
 
@@ -111,7 +111,7 @@ async function signedOrder(nonce: bigint, trigger: bigint, above: boolean) {
     triggerAbove: above,
     reduceOnly: true,
     maxSlippageBps: 300,
-    marginUsdg: 0n,
+    marginUsdc: 0n,
     validAfter: now, // must come AFTER the last close: a stop-loss belongs to the position it was set on
     expiry: now + 3_600n,
     nonce,
@@ -149,7 +149,7 @@ async function main() {
     return a.openOrders.length === 0 && a.recentTrades.some((t: any) => t.path === 1) ? a : null;
   }, 30_000);
   const viaOrder = acc1.recentTrades.find((t: any) => t.path === 1);
-  ok(`the order is no longer open and the indexer recorded it as an order trade (realised P&L ${viaOrder.realizedPnlUsdg})`);
+  ok(`the order is no longer open and the indexer recorded it as an order trade (realised P&L ${viaOrder.realizedPnlUsdc})`);
 
   // ---- 2. cancel and refusals --------------------------------------------------------------------------------
   step('2. Cancelling, and what the API refuses');
@@ -166,11 +166,11 @@ async function main() {
   if (wrong.status !== 422) throw new Error(`a signature that does not match should be 422, got ${wrong.status}`);
   ok('an order whose signature does not match is refused (422)');
 
-  const stranger = await api('DELETE', `/v1/orders/${nonce2}`, { trader: trader.account.address, signature: await owner.account.signMessage({ message: `plankton:cancel-order:${nonce2}` }) });
+  const stranger = await api('DELETE', `/v1/orders/${nonce2}`, { trader: trader.account.address, signature: await owner.account.signMessage({ message: `pinksheetsotc:cancel-order:${nonce2}` }) });
   if (stranger.status !== 422) throw new Error(`someone else cancelling should be 422, got ${stranger.status}`);
   ok('someone else cannot cancel your order (422)');
 
-  const cancel = await api('DELETE', `/v1/orders/${nonce2}`, { trader: trader.account.address, signature: await trader.account.signMessage({ message: `plankton:cancel-order:${nonce2}` }) });
+  const cancel = await api('DELETE', `/v1/orders/${nonce2}`, { trader: trader.account.address, signature: await trader.account.signMessage({ message: `pinksheetsotc:cancel-order:${nonce2}` }) });
   if (cancel.status !== 200 || cancel.json.cancelledOffChain !== true) throw new Error(`cancel failed: ${JSON.stringify(cancel.json)}`);
   if ((await account()).openOrders.length !== 0) throw new Error('the cancelled order is still open');
   ok('a signed cancel removes it; the response also carries the on-chain cancel call');
@@ -179,7 +179,7 @@ async function main() {
   step('3. Liquidation: the maintenance margin is raised so a fresh position falls below it');
   await sleep(3_000);
   const s2 = await openLong();
-  const keeperBefore = await client.readContract({ address: dep.usdg, abi: erc20Abi, functionName: 'balanceOf', args: [KEEPER] });
+  const keeperBefore = await client.readContract({ address: dep.usdc, abi: erc20Abi, functionName: 'balanceOf', args: [KEEPER] });
   // Raising the requirement is a tightening, so the contract applies it at once (no 24h wait).
   const tight = { ...s2.cfg, maintenanceMarginBps: 6_000 };
   await send(owner, { address: dep.exchange, abi: exchangeAbi, functionName: 'scheduleMarket', args: [market, tight] });
@@ -187,9 +187,9 @@ async function main() {
 
   await waitFor('the keeper to liquidate', async () => (await position()).size === 0n, 120_000);
   ok('the keeper liquidated the position');
-  const keeperAfter = await client.readContract({ address: dep.usdg, abi: erc20Abi, functionName: 'balanceOf', args: [KEEPER] });
+  const keeperAfter = await client.readContract({ address: dep.usdc, abi: erc20Abi, functionName: 'balanceOf', args: [KEEPER] });
   if (keeperAfter <= keeperBefore) throw new Error('the keeper should have earned the liquidation reward');
-  ok(`the keeper earned ${formatUsdg(keeperAfter - keeperBefore)} USDG (half of the 5% penalty on the margin)`);
+  ok(`the keeper earned ${formatUsdc(keeperAfter - keeperBefore)} USDC (half of the 5% penalty on the margin)`);
   const acc3 = await waitFor('the indexer to record the liquidation', async () => {
     const a = await account();
     return a.recentTrades.some((t: any) => t.path === 3) ? a : null;

@@ -1,5 +1,5 @@
 import type { Logger } from 'pino';
-import type { Env, MarketConfig } from '@plankton/config';
+import type { Env, MarketConfig } from '@pinksheetsotc/config';
 import {
   fetchEarnings,
   fetchRhCorpActions,
@@ -11,7 +11,7 @@ import {
   type EarningsSummary,
   type Filing,
   type ScannerRow,
-} from '@plankton/ingest';
+} from '@pinksheetsotc/ingest';
 
 // The Tape's market context: the runner scanner, the catalyst calendar and SEC filings for every listed market. Each comes
 // from a public source that answers slowly or asks to be read sparingly, so each is cached here and refreshed in the

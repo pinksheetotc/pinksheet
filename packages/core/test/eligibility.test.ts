@@ -8,7 +8,7 @@ const smidData: MarketData = { ...good, marketCapUsd: 3_000_000_000 };
 describe('the listing rule: basics for every tier', () => {
   test('a small cap with real volume and a normal price is eligible, with 1% of volume as its open-interest ceiling', () => {
     const r = checkEligibility('NNE', 'small', good, 18.4, NOW);
-    expect(r).toEqual({ symbol: 'NNE', eligible: true, reasons: [], warnings: [], absOiCapUsdg: 250_000_000_000n }); // 1% of $25M = $250,000
+    expect(r).toEqual({ symbol: 'NNE', eligible: true, reasons: [], warnings: [], absOiCapUsdc: 250_000_000_000n }); // 1% of $25M = $250,000
   });
 
   test('volume must reach $2M a day', () => {

@@ -14,7 +14,7 @@ import {MarketConfig} from "../src/ExchangeTypes.sol";
 /// One test (or more) per finding of the 2026-11-01 contract audit.
 contract AuditFixesTest is Base {
     bytes32 private constant ORDER_TYPEHASH = keccak256(
-        "Order(bytes32 marketId,address trader,uint8 kind,int256 sizeDeltaE18,uint16 sizeBps,uint256 triggerE18,bool triggerAbove,bool reduceOnly,uint16 maxSlippageBps,uint128 marginUsdg,uint64 validAfter,uint64 expiry,uint64 nonce)"
+        "Order(bytes32 marketId,address trader,uint8 kind,int256 sizeDeltaE18,uint16 sizeBps,uint256 triggerE18,bool triggerAbove,bool reduceOnly,uint16 maxSlippageBps,uint128 marginUsdc,uint64 validAfter,uint64 expiry,uint64 nonce)"
     );
 
     // ================================================================== H1: off-session marks hold a Chainlink-set reference
@@ -142,7 +142,7 @@ contract AuditFixesTest is Base {
         // $540 against $160 of equity is 3.4x, over the 3x cap, though margin alone ($210) would allow it.
         Exchange.TradeQuote memory q = quoteFor(trader, 1e18, 0);
         bytes memory qs = quoteSig(q);
-        usdg.mint(trader, 200e6);
+        usdc.mint(trader, 200e6);
         vm.startPrank(trader);
         exchange.deposit(200e6);
         vm.expectRevert(ExchangeLib.LeverageTooHigh.selector);
@@ -165,7 +165,7 @@ contract AuditFixesTest is Base {
             triggerAbove: false,
             reduceOnly: true,
             maxSlippageBps: 300,
-            marginUsdg: 0,
+            marginUsdc: 0,
             validAfter: uint64(block.timestamp),
             expiry: uint64(block.timestamp + 7 days),
             nonce: n
@@ -185,7 +185,7 @@ contract AuditFixesTest is Base {
                 o.triggerAbove,
                 o.reduceOnly,
                 o.maxSlippageBps,
-                o.marginUsdg,
+                o.marginUsdc,
                 o.validAfter,
                 o.expiry,
                 o.nonce
@@ -194,7 +194,7 @@ contract AuditFixesTest is Base {
         bytes32 domain = keccak256(
             abi.encode(
                 keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
-                keccak256("PlanktonExchange"),
+                keccak256("PinksheetsExchange"),
                 keccak256("1"),
                 block.chainid,
                 address(exchange)
@@ -271,12 +271,12 @@ contract AuditFixesTest is Base {
         open(trader, 5e18, 200e6);
         nextBlock();
         gapTo(50e18); // a $250 loss on $200 of margin
-        assertEq(exchange.traderUnrealizedPnlUsdg(), -200e6);
+        assertEq(exchange.traderUnrealizedPnlUsdc(), -200e6);
     }
 
     function test_theVaultDoesNotSettleOnABrokenMark() public {
         open(trader, 5e18, 200e6);
-        usdg.mint(lp, 1_000e6);
+        usdc.mint(lp, 1_000e6);
         vm.prank(lp);
         vault.requestDeposit(1_000e6);
         nextBlock();
@@ -306,7 +306,7 @@ contract AuditFixesTest is Base {
         vm.prank(trader);
         exchange.setReferrer(ref);
         Exchange.TradeQuote memory q = open(trader, 5e18, 200e6);
-        assertEq(usdg.balanceOf(ref), q.feeUsdg * 10 / 100);
+        assertEq(usdc.balanceOf(ref), q.feeUsdc * 10 / 100);
 
         vm.prank(trader);
         vm.expectRevert(Exchange.AlreadySet.selector);

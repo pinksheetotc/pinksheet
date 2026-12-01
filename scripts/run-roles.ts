@@ -1,4 +1,4 @@
-// Runs several PlanktonOTC services in one host, for hosting plans that give few always-on instances (Render free).
+// Runs several PinksheetsOTC services in one host, for hosting plans that give few always-on instances.
 //
 //   ROLES=api,mark,signer-quote,signer-mark-1,signer-mark-2,keeper,indexer bun run scripts/run-roles.ts
 //

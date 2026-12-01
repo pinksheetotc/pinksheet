@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { Hono } from 'hono';
 import pino from 'pino';
 import { privateKeyToAccount } from 'viem/accounts';
-import { loadCalendar, loadDeployment, loadEnv, loadMarkets, need } from '@plankton/config';
-import { activeHalts, corporateActionFreeze, fetchHalts, fetchRhAssets, fetchRhCorpActions, fetchRhPrices, rhReading } from '@plankton/ingest';
+import { loadCalendar, loadDeployment, loadEnv, loadMarkets, need } from '@pinksheetsotc/config';
+import { activeHalts, corporateActionFreeze, fetchHalts, fetchRhAssets, fetchRhCorpActions, fetchRhPrices, rhReading } from '@pinksheetsotc/ingest';
 import {
   attestationTypes,
   attestationWire,
@@ -15,11 +15,12 @@ import {
   markDomain,
   marketIdFor,
   oracleAbi,
-  ROBINHOOD_CHAIN_ID,
+  ELYSIUM_CHAIN_ID,
+  ROBINHOOD_SOURCE_CHAIN_ID,
   quoteTypes,
   quoteWire,
-} from '@plankton/chain';
-import { diffBps, halfSpreadBps, notionalUsdg, sessionAt, skewFillPriceE18 } from '@plankton/core';
+} from '@pinksheetsotc/chain';
+import { diffBps, halfSpreadBps, notionalUsdc, sessionAt, skewFillPriceE18 } from '@pinksheetsotc/core';
 
 // One process per key. SIGNER_ROLE=quote signs trade quotes; SIGNER_ROLE=mark signs price attestations.
 // No signing endpoint is ever on the public API, and the API process holds no private key.
@@ -113,16 +114,16 @@ const reject = (reason: string, status = 422) => {
 };
 
 // ---- per-key notional limits (in memory; a restart resets them, which only ever makes the limit stricter than the clock)
-const signed: Array<{ at: number; usdg: bigint }> = [];
-function withinLimits(usdg: bigint, now: number): boolean {
+const signed: Array<{ at: number; usdc: bigint }> = [];
+function withinLimits(usdc: bigint, now: number): boolean {
   while (signed.length > 0 && signed[0]!.at < now - 86_400) signed.shift();
-  let day = usdg;
-  let minute = usdg;
+  let day = usdc;
+  let minute = usdc;
   for (const s of signed) {
-    day += s.usdg;
-    if (s.at >= now - 60) minute += s.usdg;
+    day += s.usdc;
+    if (s.at >= now - 60) minute += s.usdc;
   }
-  return minute <= env.SIGNER_MAX_NOTIONAL_PER_MIN_USDG && day <= env.SIGNER_MAX_NOTIONAL_PER_DAY_USDG;
+  return minute <= env.SIGNER_MAX_NOTIONAL_PER_MIN_USDC && day <= env.SIGNER_MAX_NOTIONAL_PER_DAY_USDC;
 }
 
 const lastMarkSequence = new Map<string, bigint>();
@@ -169,7 +170,7 @@ app.post('/sign/quote', async (c) => {
     if (BigInt(mark.updatedAt) > BigInt(now) || BigInt(now) - BigInt(mark.updatedAt) > 60n) return reject('open quote source mark is older than 60 seconds');
     const m = markMarkets.get(q.marketId.toLowerCase());
     if (!m || !rhQuotes || !rhAssets || Date.now() - rhQuotes.at > 60_000 || Date.now() - rhAssets.at > 300_000) return reject('independent quote data is stale');
-    const observation = rhReading(m.symbol, m.stockToken, ROBINHOOD_CHAIN_ID, rhQuotes.quotes, rhAssets.assets).observation;
+    const observation = rhReading(m.symbol, m.stockToken, ROBINHOOD_SOURCE_CHAIN_ID, rhQuotes.quotes, rhAssets.assets).observation;
     const sourceAge = observation ? Date.now() - observation.sourceUpdatedAt : Number.POSITIVE_INFINITY;
     if (!observation || observation.halted || !Number.isFinite(sourceAge) || sourceAge < 0 || sourceAge > 60_000) {
       return reject('independent quote source is missing, halted, or stale');
@@ -184,7 +185,7 @@ app.post('/sign/quote', async (c) => {
     const usdScale = 10n ** 12n;
     const skewBefore = (BigInt(info[0]) - BigInt(info[1])) * usdScale;
     const deltaAbs = q.sizeDeltaE18 < 0n ? -q.sizeDeltaE18 : q.sizeDeltaE18;
-    const tradeNotionalE18 = notionalUsdg(deltaAbs, mark.priceE18) * usdScale;
+    const tradeNotionalE18 = notionalUsdc(deltaAbs, mark.priceE18) * usdScale;
     const skewAfter = skewBefore + (q.sizeDeltaE18 > 0n ? tradeNotionalE18 : -tradeNotionalE18);
     const skewFill = skewFillPriceE18(mark.priceE18, skewBefore, skewAfter, marketCfg.skewScaleE18);
     // The API priced this quote from the mark service's reading, taken seconds before this one; the bid/ask can widen in
@@ -194,11 +195,11 @@ app.post('/sign/quote', async (c) => {
     if (q.sizeDeltaE18 > 0n && q.execPriceE18 * 10_000n < skewFill * (10_000n + spreadBps)) return reject('open quote is tighter than the source-aware minimum spread');
     if (q.sizeDeltaE18 < 0n && q.execPriceE18 * 10_000n > skewFill * (10_000n - spreadBps)) return reject('open quote is tighter than the source-aware minimum spread');
   }
-  const notional = notionalUsdg(q.sizeDeltaE18, q.execPriceE18);
-  if (q.feeUsdg > (notional * (BigInt(cfg.feeBps) + BigInt(cfg.maxExecDeviationBps))) / 10_000n) return reject('fee too high');
+  const notional = notionalUsdc(q.sizeDeltaE18, q.execPriceE18);
+  if (q.feeUsdc > (notional * (BigInt(cfg.feeBps) + BigInt(cfg.maxExecDeviationBps))) / 10_000n) return reject('fee too high');
 
   if (!withinLimits(notional, now)) return reject('notional limit reached for this key', 429);
-  signed.push({ at: now, usdg: notional });
+  signed.push({ at: now, usdc: notional });
 
   const signature = await account.signTypedData({
     domain: exchangeDomain(dep.exchange),
@@ -231,7 +232,7 @@ app.post('/sign/mark', async (c) => {
     const m = markMarkets.get(a.marketId.toLowerCase());
     if (!m) return reject('unknown market');
     if (!rhQuotes || !rhAssets || Date.now() - rhQuotes.at > 60_000 || Date.now() - rhAssets.at > 300_000) return reject('independent Robinhood data is stale');
-    const reading = rhReading(m.symbol, m.stockToken, ROBINHOOD_CHAIN_ID, rhQuotes.quotes, rhAssets.assets);
+    const reading = rhReading(m.symbol, m.stockToken, ROBINHOOD_SOURCE_CHAIN_ID, rhQuotes.quotes, rhAssets.assets);
     const own = reading.observation;
     const sourceAge = own ? Date.now() - own.sourceUpdatedAt : Number.POSITIVE_INFINITY;
     if (!own || own.halted || !Number.isFinite(sourceAge) || sourceAge < 0 || sourceAge > 60_000) return reject('independent Robinhood quote is missing, halted, or stale');
@@ -256,7 +257,7 @@ app.post('/sign/mark', async (c) => {
   } else if (a.status === 4) {
     const m = markMarkets.get(a.marketId.toLowerCase());
     if (!m) return reject('unknown market');
-    const reading = rhQuotes && rhAssets ? rhReading(m.symbol, m.stockToken, ROBINHOOD_CHAIN_ID, rhQuotes.quotes, rhAssets.assets) : null;
+    const reading = rhQuotes && rhAssets ? rhReading(m.symbol, m.stockToken, ROBINHOOD_SOURCE_CHAIN_ID, rhQuotes.quotes, rhAssets.assets) : null;
     const sourceAge = reading?.observation ? Date.now() - reading.observation.sourceUpdatedAt : Number.POSITIVE_INFINITY;
     const sourceUnavailable = !rhQuotes || !rhAssets || Date.now() - rhQuotes.at > 60_000 || Date.now() - rhAssets.at > 300_000 || !reading?.observation || !Number.isFinite(sourceAge) || sourceAge < 0 || sourceAge > 60_000;
     const actionFeedUnavailable = knownCorporateActionsAt === 0 || Date.now() - knownCorporateActionsAt > 3_600_000;
@@ -265,7 +266,7 @@ app.post('/sign/mark', async (c) => {
   } else if (a.status === 5) {
     const m = markMarkets.get(a.marketId.toLowerCase());
     if (!m) return reject('unknown market');
-    const reading = rhQuotes && rhAssets ? rhReading(m.symbol, m.stockToken, ROBINHOOD_CHAIN_ID, rhQuotes.quotes, rhAssets.assets) : null;
+    const reading = rhQuotes && rhAssets ? rhReading(m.symbol, m.stockToken, ROBINHOOD_SOURCE_CHAIN_ID, rhQuotes.quotes, rhAssets.assets) : null;
     const haltFeedFresh = knownHaltsAt > 0 && Date.now() - knownHaltsAt <= 60_000;
     if (!reading?.halted && (!haltFeedFresh || !knownHalts.has(m.symbol))) return reject('halted mark has no fresh independent halt confirmation');
   } else {

@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import pino from 'pino';
 import { BaseError, ContractFunctionRevertedError, type Address, type Hex } from 'viem';
 import { z } from 'zod';
-import { loadDeployment, loadEnv, loadMarkets, need, requireDatabaseUrl } from '@plankton/config';
+import { loadDeployment, loadEnv, loadMarkets, need, requireDatabaseUrl } from '@pinksheetsotc/config';
 import {
   chainTimeSec,
   createChainClient,
@@ -17,9 +17,9 @@ import {
   toJson,
   vaultAbi,
   writeWithGasMargin,
-} from '@plankton/chain';
-import { closeSizeDeltaE18, isLiquidatable } from '@plankton/core';
-import { acquireLease, and, createDb, eq, lt, orders, positions } from '@plankton/db';
+} from '@pinksheetsotc/chain';
+import { closeSizeDeltaE18, isLiquidatable } from '@pinksheetsotc/core';
+import { acquireLease, and, createDb, eq, lt, orders, positions } from '@pinksheetsotc/db';
 import { notifyFill } from './notify.ts';
 
 const env = loadEnv();
@@ -100,7 +100,7 @@ async function liquidations(): Promise<void> {
     if (mark.priceE18 === 0n || mark.breaker) continue;
     const rows = await db.select().from(positions).where(eq(positions.marketId, ids[i]!));
     for (const r of rows) {
-      const pos = { sizeE18: BigInt(r.sizeE18), entryE18: BigInt(r.entryE18), marginUsdg: BigInt(r.marginUsdg) };
+      const pos = { sizeE18: BigInt(r.sizeE18), entryE18: BigInt(r.entryE18), marginUsdc: BigInt(r.marginUsdc) };
       // Pre-filter with a 10% wider margin: the chain also counts borrow, so it is the real judge via simulation.
       if (!isLiquidatable(pos, mark.priceE18, { maintenanceMarginBps: Math.ceil(cfg.maintenanceMarginBps * 1.1) })) continue;
       const key = `${r.trader}:${r.marketId}`;
@@ -175,7 +175,7 @@ async function triggerOrders(): Promise<void> {
       const res = await fetch(`${env.API_URL}/v1/quote/trade`, {
         method: 'POST',
         headers: apiHeaders,
-        body: toJson({ market: m.symbol, trader: order.trader, sizeDeltaE18: sizeDelta, marginUsdg: order.marginUsdg }),
+        body: toJson({ market: m.symbol, trader: order.trader, sizeDeltaE18: sizeDelta, marginUsdc: order.marginUsdc }),
         signal: AbortSignal.timeout(5_000),
       });
       if (!res.ok) continue; // quote refused (e.g. session closed): leave the order open and retry
@@ -263,7 +263,7 @@ async function probeQuoteService(): Promise<void> {
     const res = await fetch(`${env.API_URL}/v1/quote/trade`, {
       method: 'POST',
       headers: apiHeaders,
-      body: JSON.stringify({ market: m.symbol, trader: account.address, sizeDeltaE18: '1000000000000', marginUsdg: '1000000' }),
+      body: JSON.stringify({ market: m.symbol, trader: account.address, sizeDeltaE18: '1000000000000', marginUsdc: '1000000' }),
       signal: AbortSignal.timeout(8_000),
     });
     alive = res.status < 500;

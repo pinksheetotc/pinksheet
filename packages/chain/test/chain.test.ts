@@ -11,7 +11,6 @@ import {
   markDomain,
   marketIdFor,
   orderWire,
-  permitTypedData,
   quoteTypes,
   quoteWire,
   readChainlink,
@@ -41,7 +40,7 @@ describe('wire formats', () => {
     trader: '0x976EA74026E726554dB657fA54763abd0C3a0aa9',
     sizeDeltaE18: -500_000_000_000_000_000n,
     execPriceE18: 350_307_600_000_000_000_000n,
-    feeUsdg: 140_123n,
+    feeUsdc: 140_123n,
     maxLeverageE18: 2_000_000_000_000_000_000n,
     markSequence: 33n,
     nonce: 18_446_744_073_709_551_615n,
@@ -54,7 +53,7 @@ describe('wire formats', () => {
   });
 
   test('numbers must travel as strings of digits', () => {
-    expect(quoteWire.safeParse({ ...wire(quote), feeUsdg: 1.5 }).success).toBe(false);
+    expect(quoteWire.safeParse({ ...wire(quote), feeUsdc: 1.5 }).success).toBe(false);
     expect(quoteWire.safeParse({ ...wire(quote), nonce: '12abc' }).success).toBe(false);
     expect(quoteWire.safeParse({ ...wire(quote), trader: '0x123' }).success).toBe(false);
   });
@@ -66,8 +65,8 @@ describe('wire formats', () => {
       expiry: 1_800_000_000n,
       strikeE18: 123_456_789_000_000_000_000n,
       optionType: 1,
-      payoutUsdg: 250_000_000n,
-      premiumUsdg: 25_000_000n,
+      payoutUsdc: 250_000_000n,
+      premiumUsdc: 25_000_000n,
       markSequence: 77n,
       validUntil: 1_799_999_999n,
       nonce: 18_446_744_073_709_551_616n,
@@ -77,7 +76,7 @@ describe('wire formats', () => {
   });
 
   test('an order checks its small fields', () => {
-    const order = { marketId: quote.marketId, trader: quote.trader, kind: 3, sizeDeltaE18: '0', sizeBps: 10_000, triggerE18: '95000000000000000000', triggerAbove: false, reduceOnly: true, maxSlippageBps: 300, marginUsdg: '0', validAfter: '1', expiry: '2', nonce: '1' };
+    const order = { marketId: quote.marketId, trader: quote.trader, kind: 3, sizeDeltaE18: '0', sizeBps: 10_000, triggerE18: '95000000000000000000', triggerAbove: false, reduceOnly: true, maxSlippageBps: 300, marginUsdc: '0', validAfter: '1', expiry: '2', nonce: '1' };
     expect(orderWire.safeParse(order).success).toBe(true);
     expect(orderWire.safeParse({ ...order, kind: 9 }).success).toBe(false);
     expect(orderWire.safeParse({ ...order, sizeBps: 10_001 }).success).toBe(false);
@@ -99,7 +98,7 @@ describe('signatures', () => {
     trader: '0x976EA74026E726554dB657fA54763abd0C3a0aa9',
     sizeDeltaE18: 1n,
     execPriceE18: 2n,
-    feeUsdg: 3n,
+    feeUsdc: 3n,
     maxLeverageE18: 4n,
     markSequence: 5n,
     nonce: 6n,
@@ -111,7 +110,7 @@ describe('signatures', () => {
     expect(await recoverTypedDataAddress({ domain: exchangeDomain(exchange), types: quoteTypes, primaryType: 'TradeQuote', message, signature })).toBe(account.address);
     // The same signature is worthless on another deployment or against a changed quote.
     expect(await verifyTypedData({ address: account.address, domain: exchangeDomain('0x0000000000000000000000000000000000000001'), types: quoteTypes, primaryType: 'TradeQuote', message, signature })).toBe(false);
-    expect(await verifyTypedData({ address: account.address, domain: exchangeDomain(exchange), types: quoteTypes, primaryType: 'TradeQuote', message: { ...message, feeUsdg: 0n }, signature })).toBe(false);
+    expect(await verifyTypedData({ address: account.address, domain: exchangeDomain(exchange), types: quoteTypes, primaryType: 'TradeQuote', message: { ...message, feeUsdc: 0n }, signature })).toBe(false);
   });
 
   test('Bell quote signatures use the Bell book domain and exact field ordering', async () => {
@@ -122,8 +121,8 @@ describe('signatures', () => {
       expiry: 1_800_000_000n,
       strikeE18: 100n,
       optionType: 0,
-      payoutUsdg: 100n,
-      premiumUsdg: 10n,
+      payoutUsdc: 100n,
+      premiumUsdc: 10n,
       markSequence: 8n,
       validUntil: 1_799_999_999n,
       nonce: 9n,
@@ -135,16 +134,11 @@ describe('signatures', () => {
   });
 
   test('exchange and oracle domains differ, so a mark signature cannot be replayed as a quote', () => {
-    expect(exchangeDomain(exchange).name).toBe('PlanktonExchange');
-    expect(markDomain(exchange).name).toBe('PlanktonMark');
+    expect(exchangeDomain(exchange).name).toBe('PinksheetsExchange');
+    expect(markDomain(exchange).name).toBe('PinksheetsMark');
     expect(attestationTypes.Attestation.map((f) => f.name)).toEqual(['marketId', 'markE18', 'refCloseE18', 'confidenceBps', 'status', 'sequence', 'observedAt', 'expiry']);
   });
 
-  test('the USDG permit uses the hardcoded Global Dollar domain on chain 4663', () => {
-    const p = permitTypedData(account.address, exchange, 100n, 0n, 999n);
-    expect(p.domain).toMatchObject({ name: 'Global Dollar', version: '1', chainId: 4663, verifyingContract: '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168' });
-    expect(p.primaryType).toBe('Permit');
-  });
 });
 
 describe('Chainlink reader', () => {

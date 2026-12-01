@@ -1,7 +1,7 @@
 export const E18 = 10n ** 18n;
 export const BPS = 10_000n;
-/** USDG has 6 decimals; an E18 dollar amount divides by this to get USDG units. */
-export const USDG_SCALE = 10n ** 12n;
+/** USDC has 6 decimals; an E18 dollar amount divides by this to get USDC units. */
+export const USDC_SCALE = 10n ** 12n;
 
 export const abs = (x: bigint): bigint => (x < 0n ? -x : x);
 export const min = (...v: bigint[]): bigint => v.reduce((a, b) => (b < a ? b : a));
@@ -21,16 +21,16 @@ export function diffBps(value: bigint, ref: bigint): bigint {
   return (abs(value - ref) * BPS) / ref;
 }
 
-export const usdgToE18 = (usdg: bigint): bigint => usdg * USDG_SCALE;
-export const e18ToUsdg = (e18: bigint): bigint => e18 / USDG_SCALE;
+export const usdcToE18 = (usdc: bigint): bigint => usdc * USDC_SCALE;
+export const e18ToUsdc = (e18: bigint): bigint => e18 / USDC_SCALE;
 
-/** Notional in USDG (6dp) of a size in token units (E18) at a price in USD (E18). */
-export const notionalUsdg = (sizeE18: bigint, priceE18: bigint): bigint =>
-  e18ToUsdg((abs(sizeE18) * priceE18) / E18);
+/** Notional in USDC (6dp) of a size in token units (E18) at a price in USD (E18). */
+export const notionalUsdc = (sizeE18: bigint, priceE18: bigint): bigint =>
+  e18ToUsdc((abs(sizeE18) * priceE18) / E18);
 
-/** Size in token units (E18) that a USDG notional buys at a price (E18). */
-export const sizeFromNotionalE18 = (notionalUsdg_: bigint, priceE18: bigint): bigint =>
-  mulDiv(usdgToE18(notionalUsdg_), E18, priceE18);
+/** Size in token units (E18) that a USDC notional buys at a price (E18). */
+export const sizeFromNotionalE18 = (notionalUsdc_: bigint, priceE18: bigint): bigint =>
+  mulDiv(usdcToE18(notionalUsdc_), E18, priceE18);
 
 export function parseUnits(s: string, decimals: number): bigint {
   const m = /^(-?)(\d+)(?:\.(\d*))?$/.exec(s.trim());
@@ -52,5 +52,5 @@ export function formatUnits(v: bigint, decimals: number, dp = decimals): string 
 
 export const parseE18 = (s: string): bigint => parseUnits(s, 18);
 export const formatE18 = (v: bigint, dp = 6): string => formatUnits(v, 18, dp);
-export const parseUsdg = (s: string): bigint => parseUnits(s, 6);
-export const formatUsdg = (v: bigint, dp = 6): string => formatUnits(v, 6, dp);
+export const parseUsdc = (s: string): bigint => parseUnits(s, 6);
+export const formatUsdc = (v: bigint, dp = 6): string => formatUnits(v, 6, dp);

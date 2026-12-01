@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { diffBps, parseE18, rhMid, type Observation } from '@plankton/core';
+import { diffBps, parseE18, rhMid, type Observation } from '@pinksheetsotc/core';
 
 // Schemas follow the live responses observed on 2026-10-30. Unknown fields are passed through.
 const deployment = z.looseObject({ contractAddress: z.string(), chainId: z.number() });

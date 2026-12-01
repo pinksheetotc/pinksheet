@@ -74,27 +74,27 @@ contract PennyMarketsTest is Base {
     function test_withNoOpenPositionsAnLpWithdrawalSettlesWithoutANewMark() public {
         assertFalse(exchange.hasOpenInterest());
         uint256 shares = vault.balanceOf(lp) / 2;
-        uint256 before = usdg.balanceOf(lp);
+        uint256 before = usdc.balanceOf(lp);
         vm.prank(lp);
         vault.requestWithdraw(shares);
         skip(30 days); // no mark is ever published again
         vault.settle(10);
-        assertGt(usdg.balanceOf(lp), before, "paid out with no new mark");
+        assertGt(usdc.balanceOf(lp), before, "paid out with no new mark");
     }
 
     function test_withAnOpenPositionAnLpWithdrawalWaitsForTheNextMark() public {
         open(trader, 2e18, 100e6);
         assertTrue(exchange.hasOpenInterest());
-        uint256 before = usdg.balanceOf(lp);
+        uint256 before = usdc.balanceOf(lp);
         uint256 shares = vault.balanceOf(lp) / 10;
         vm.prank(lp);
         vault.requestWithdraw(shares);
         vault.settle(10);
-        assertEq(usdg.balanceOf(lp), before, "waits: NAV can move while a position is open");
+        assertEq(usdc.balanceOf(lp), before, "waits: NAV can move while a position is open");
 
         skip(5);
         publish(PRICE, IMarkOracle.Status.Open, 10, true);
         vault.settle(10);
-        assertGt(usdg.balanceOf(lp), before);
+        assertGt(usdc.balanceOf(lp), before);
     }
 }

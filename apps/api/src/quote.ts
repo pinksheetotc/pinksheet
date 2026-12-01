@@ -4,7 +4,7 @@ import {
   buildTradeQuote,
   capacity,
   marketCaps,
-  notionalUsdg,
+  notionalUsdc,
   sessionAt,
   type Calendar,
   type MarketClass,
@@ -16,8 +16,8 @@ import {
   type Rung,
   type SessionProfileCfg,
   OPEN_GUARD_EXTRA_SPREAD_BPS,
-} from '@plankton/core';
-import type { MarketSnapshot, TraderSnapshot } from '@plankton/chain';
+} from '@pinksheetsotc/core';
+import type { MarketSnapshot, TraderSnapshot } from '@pinksheetsotc/chain';
 
 const E18 = 10n ** 18n;
 const TOTAL_NET_BPS = 2_000n; // all-markets net exposure: 20% of V, same as the contract
@@ -28,7 +28,7 @@ export interface ChainQuoteInput {
   cls: MarketClass;
   rung: Rung;
   sizeDeltaE18: bigint;
-  marginUsdg: bigint;
+  marginUsdc: bigint;
   nowMs: number;
   calendar: Calendar;
   windowTz: string;
@@ -65,11 +65,11 @@ function modelOf(snap: MarketSnapshot, cls: MarketClass, rung: Rung, maxLeverage
     liquidation: LIQUIDATION_BY_STATUS[status] ?? 'none',
   };
 
-  const V = snap.navUsdg;
+  const V = snap.navUsdc;
   const caps = marketCaps(
     V,
     { ...RUNGS[rung], netSkewBps: cfg.netSkewBpsOfV, grossOiBps: cfg.grossOiBpsOfV, positionBps: cfg.positionBpsOfV },
-    cfg.absOiCapUsdg,
+    cfg.absOiCapUsdc,
   );
   const globalCap = (V * TOTAL_NET_BPS) / 10_000n;
   const market: QuoteMarket = {
@@ -81,10 +81,10 @@ function modelOf(snap: MarketSnapshot, cls: MarketClass, rung: Rung, maxLeverage
     frozenSpreadBps: cfg.frozenSpreadBps,
     skewScaleE18: cfg.skewScaleE18,
     caps,
-    oi: { longUsdg: snap.longOI, shortUsdg: snap.shortOI },
-    globalNetRoomUsdg: globalCap > snap.totalAbsNet ? globalCap - snap.totalAbsNet : 0n,
+    oi: { longUsdc: snap.longOI, shortUsdc: snap.shortOI },
+    globalNetRoomUsdc: globalCap > snap.totalAbsNet ? globalCap - snap.totalAbsNet : 0n,
     leverageCap: RUNGS[rung].leverage[cls],
-    navUsdg: V,
+    navUsdc: V,
     deleveraging: snap.deleveraging,
   };
   return { status, chainProfile, profile, caps, market };
@@ -105,25 +105,25 @@ export interface MarketLimits {
   borrowShortBpsPerHour: number;
   maintenanceMarginBps: number;
   minHoldSec: number;
-  /** Largest single position in USDG notional. */
-  positionCapUsdg: bigint;
-  longRoomUsdg: bigint;
-  shortRoomUsdg: bigint;
+  /** Largest single position in USDC notional. */
+  positionCapUsdc: bigint;
+  longRoomUsdc: bigint;
+  shortRoomUsdc: bigint;
   deleveraging: boolean;
-  navUsdg: bigint;
-  longOiUsdg: bigint;
-  shortOiUsdg: bigint;
+  navUsdc: bigint;
+  longOiUsdc: bigint;
+  shortOiUsdc: bigint;
 }
 
 /** Match ExchangeLib._accrue using current open interest and NAV; amounts are basis points per hour. */
-export function borrowRates(input: { nav: bigint; longOi: bigint; shortOi: bigint; baseBps: bigint; netSkewBpsOfV: bigint; grossOiBpsOfV: bigint; absOiCapUsdg: bigint }) {
-  const { nav, longOi, shortOi, baseBps, netSkewBpsOfV, grossOiBpsOfV, absOiCapUsdg } = input;
+export function borrowRates(input: { nav: bigint; longOi: bigint; shortOi: bigint; baseBps: bigint; netSkewBpsOfV: bigint; grossOiBpsOfV: bigint; absOiCapUsdc: bigint }) {
+  const { nav, longOi, shortOi, baseBps, netSkewBpsOfV, grossOiBpsOfV, absOiCapUsdc } = input;
   const scale = 1_000_000n;
   const baseScaled = baseBps * scale;
   const netAbs = longOi > shortOi ? longOi - shortOi : shortOi - longOi;
   const maxNet = nav * netSkewBpsOfV / 10_000n;
   const grossCap = nav * grossOiBpsOfV / 10_000n;
-  const cap = absOiCapUsdg !== 0n && absOiCapUsdg < grossCap ? absOiCapUsdg : grossCap;
+  const cap = absOiCapUsdc !== 0n && absOiCapUsdc < grossCap ? absOiCapUsdc : grossCap;
   const minApplies = (longOi + shortOi) * 10n > cap * 8n;
   const dominantRaw = maxNet === 0n ? baseScaled : baseScaled * (netAbs < maxNet ? netAbs : maxNet) ** 2n / maxNet ** 2n;
   const dominant = minApplies && dominantRaw < baseScaled ? baseScaled : dominantRaw;
@@ -136,9 +136,9 @@ export function borrowRates(input: { nav: bigint; longOi: bigint; shortOi: bigin
 export function marketLimits(snap: MarketSnapshot, cls: MarketClass, rung: Rung): MarketLimits {
   const { chainProfile, profile, caps, market } = modelOf(snap, cls, rung);
   const cfg = snap.cfg;
-  const room = capacity(market.oi, caps, market.globalNetRoomUsdg);
-  const byProfile = (snap.navUsdg * BigInt(chainProfile.maxPositionBpsOfV)) / 10_000n;
-  const borrow = borrowRates({ nav: snap.navUsdg, longOi: snap.longOI, shortOi: snap.shortOI, baseBps: BigInt(cfg.borrowBaseBpsPerHour), netSkewBpsOfV: BigInt(cfg.netSkewBpsOfV), grossOiBpsOfV: BigInt(cfg.grossOiBpsOfV), absOiCapUsdg: cfg.absOiCapUsdg });
+  const room = capacity(market.oi, caps, market.globalNetRoomUsdc);
+  const byProfile = (snap.navUsdc * BigInt(chainProfile.maxPositionBpsOfV)) / 10_000n;
+  const borrow = borrowRates({ nav: snap.navUsdc, longOi: snap.longOI, shortOi: snap.shortOI, baseBps: BigInt(cfg.borrowBaseBpsPerHour), netSkewBpsOfV: BigInt(cfg.netSkewBpsOfV), grossOiBpsOfV: BigInt(cfg.grossOiBpsOfV), absOiCapUsdc: cfg.absOiCapUsdc });
   return {
     state: cfg.state,
     opensAllowed: chainProfile.opensAllowed,
@@ -151,13 +151,13 @@ export function marketLimits(snap: MarketSnapshot, cls: MarketClass, rung: Rung)
     borrowShortBpsPerHour: borrow.short,
     maintenanceMarginBps: cfg.maintenanceMarginBps,
     minHoldSec: cfg.minHoldSec,
-    positionCapUsdg: chainProfile.perWallet ? byProfile : caps.positionUsdg < byProfile ? caps.positionUsdg : byProfile,
-    longRoomUsdg: room.longRoomUsdg,
-    shortRoomUsdg: room.shortRoomUsdg,
+    positionCapUsdc: chainProfile.perWallet ? byProfile : caps.positionUsdc < byProfile ? caps.positionUsdc : byProfile,
+    longRoomUsdc: room.longRoomUsdc,
+    shortRoomUsdc: room.shortRoomUsdc,
     deleveraging: snap.deleveraging,
-    navUsdg: snap.navUsdg,
-    longOiUsdg: snap.longOI,
-    shortOiUsdg: snap.shortOI,
+    navUsdc: snap.navUsdc,
+    longOiUsdc: snap.longOI,
+    shortOiUsdc: snap.shortOI,
   };
 }
 
@@ -181,8 +181,8 @@ export function quoteFromChain(i: ChainQuoteInput): ChainQuote {
   const chainGuard = status === Status.Open && cfg.openGuardSec > 0 && nowSec < snap.openSince + BigInt(cfg.openGuardSec);
   const req: QuoteRequest = {
     sizeDeltaE18: i.sizeDeltaE18,
-    marginUsdg: i.marginUsdg,
-    existingMarginUsdg: BigInt(trader.position.margin),
+    marginUsdc: i.marginUsdc,
+    existingMarginUsdc: BigInt(trader.position.margin),
     positionSizeE18: trader.position.size,
     openGuard: session.openGuard || chainGuard,
     minOpenSpreadBps: i.minOpenSpreadBps,
@@ -190,7 +190,7 @@ export function quoteFromChain(i: ChainQuoteInput): ChainQuote {
     openGuardPositionBpsOfV: cfg.openGuardSec > 0 ? cfg.openGuardPositionBpsOfV : undefined,
     // Close-only on the eve of a hold (the quote signer refuses opens then too): exits still price normally.
     profile: session.closeOnly ? { ...profile, opensAllowed: false } : profile,
-    walletNotionalUsdg: trader.walletNotionalUsdg,
+    walletNotionalUsdc: trader.walletNotionalUsdc,
     maxMarkAgeSec: cfg.maxMarkAgeSec,
   };
 
@@ -203,12 +203,12 @@ export function quoteFromChain(i: ChainQuoteInput): ChainQuote {
   if (result.ok && !result.reducing) {
     const newSize = trader.position.size + i.sizeDeltaE18;
     const sameSide = trader.position.size !== 0n && trader.position.size > 0n === i.sizeDeltaE18 > 0n;
-    const totalMargin = (sameSide ? BigInt(trader.position.margin) : 0n) + i.marginUsdg;
+    const totalMargin = (sameSide ? BigInt(trader.position.margin) : 0n) + i.marginUsdc;
     const oldSize = trader.position.size;
     const oldPnl = sameSide ? ((result.execPriceE18 - trader.position.entry) * oldSize) / E18 / 10n ** 12n : 0n;
     const equity = BigInt(totalMargin) + oldPnl;
     const abs = newSize < 0n ? -newSize : newSize;
-    if (equity <= 0n || notionalUsdg(abs, result.execPriceE18) * E18 > equity * maxLeverageE18) {
+    if (equity <= 0n || notionalUsdc(abs, result.execPriceE18) * E18 > equity * maxLeverageE18) {
       return { result: { ok: false, code: 'leverage_exceeded', message: 'add margin: leverage at the execution price is above the maximum' }, maxLeverageE18: 0n, execPriceE18: result.execPriceE18 };
     }
   }

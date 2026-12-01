@@ -17,7 +17,7 @@ export const positions = pgTable(
     marketId: text('market_id').notNull(),
     sizeE18: u256('size_e18').notNull(),
     entryE18: u256('entry_e18').notNull(),
-    marginUsdg: u256('margin_usdg').notNull(),
+    marginUsdc: u256('margin_usdc').notNull(),
     openedAt: ts('opened_at'),
     updatedBlock: bigint('updated_block', { mode: 'bigint' }).notNull(),
   },
@@ -35,8 +35,8 @@ export const trades = pgTable(
     marketId: text('market_id').notNull(),
     sizeDeltaE18: u256('size_delta_e18').notNull(),
     priceE18: u256('price_e18').notNull(),
-    feeUsdg: u256('fee_usdg').notNull(),
-    realizedPnlUsdg: u256('realized_pnl_usdg').notNull(),
+    feeUsdc: u256('fee_usdc').notNull(),
+    realizedPnlUsdc: u256('realized_pnl_usdc').notNull(),
     path: smallint('path').notNull(), // 0 quote | 1 order | 2 closeAtMark | 3 liquidation
   },
   (t) => [primaryKey({ columns: [t.txHash, t.logIndex] }), index('trades_trader_time').on(t.trader, t.at, t.txHash, t.logIndex), index('trades_at').on(t.at)],
@@ -47,7 +47,7 @@ export const counterNavSnapshots = pgTable('counter_nav_snapshots', {
   hour: bigint('hour', { mode: 'bigint' }).primaryKey(),
   block: bigint('block', { mode: 'bigint' }).notNull(),
   at: ts('at').notNull(),
-  navUsdg: u256('nav_usdg').notNull(),
+  navUsdc: u256('nav_usdc').notNull(),
   navPerShareE18: u256('nav_per_share_e18').notNull(),
   totalShares: u256('total_shares').notNull(),
 });
@@ -62,7 +62,7 @@ export const counterActivity = pgTable(
     at: ts('at').notNull(),
     kind: text('kind').notNull(), // fee_income | bad_debt | bad_debt_covered
     marketId: text('market_id'),
-    amountUsdg: u256('amount_usdg').notNull(),
+    amountUsdc: u256('amount_usdc').notNull(),
     details: jsonb('details').notNull(),
   },
   (t) => [primaryKey({ columns: [t.txHash, t.logIndex] }), index('counter_activity_kind_time').on(t.kind, t.at)],

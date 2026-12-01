@@ -20,9 +20,9 @@ import {
   type Observation,
   type PricingConfig,
   type SourceName,
-} from '@plankton/core';
-import { eligibilityMode, loadMarketData, loadMarketDataCache, saveMarketDataCache, type Env, type MarketConfig } from '@plankton/config';
-import { readChainlink, ROBINHOOD_CHAIN_ID, type ChainClient } from '@plankton/chain';
+} from '@pinksheetsotc/core';
+import { eligibilityMode, loadMarketData, loadMarketDataCache, saveMarketDataCache, type Env, type MarketConfig } from '@pinksheetsotc/config';
+import { readChainlink, ROBINHOOD_SOURCE_CHAIN_ID, type ChainClient } from '@pinksheetsotc/chain';
 import {
   activeHalts,
   corporateActionFreeze,
@@ -37,7 +37,7 @@ import {
   type Halt,
   type RhCorpAction,
   type RhIssue,
-} from '@plankton/ingest';
+} from '@pinksheetsotc/ingest';
 
 /** Jump that makes the contract set its breaker (spec: micro 3000 bps, small 2000 bps). */
 const JUMP_BPS: Record<MarketClass, number> = { micro: 3_000, small: 2_000, smid: 2_000, index: 1_500 };
@@ -76,6 +76,7 @@ export interface RunnerDeps {
   markets: MarketConfig[];
   calendar: Calendar;
   client: ChainClient;
+  sourceClient: ChainClient;
   sink: MarkSink;
   log: Logger;
 }
@@ -145,7 +146,7 @@ export class MarkRunner {
     const [quotes, assets] = await Promise.all([fetchRhPrices(this.d.env.RH_API_BASE), this.rhAssets()]);
     const now = Date.now();
     for (const r of this.rt.values()) {
-      const reading = rhReading(r.cfg.symbol, r.cfg.stockToken, ROBINHOOD_CHAIN_ID, quotes, assets);
+      const reading = rhReading(r.cfg.symbol, r.cfg.stockToken, ROBINHOOD_SOURCE_CHAIN_ID, quotes, assets);
       r.rhIssues = reading.issues;
       r.rhHalted = reading.halted;
       const o = reading.observation;
@@ -167,7 +168,7 @@ export class MarkRunner {
     const feeds = [...this.rt.values()]
       .filter((r) => r.cfg.chainlinkFeed)
       .map((r) => ({ symbol: r.cfg.symbol, feed: r.cfg.chainlinkFeed as `0x${string}` }));
-    const readings = await readChainlink(this.d.client, feeds);
+    const readings = await readChainlink(this.d.sourceClient, feeds);
     for (const [symbol, obs] of readings) {
       const r = this.rt.get(symbol)!;
       if (obs) r.obs.set('chainlink', obs);
@@ -236,7 +237,7 @@ export class MarkRunner {
       eligible: r.eligibility?.eligible ?? null,
       reasons: r.eligibility?.reasons ?? [],
       warnings: r.eligibility?.warnings ?? [],
-      absOiCapUsdg: r.eligibility?.absOiCapUsdg ?? 0n,
+      absOiCapUsdc: r.eligibility?.absOiCapUsdc ?? 0n,
       mode: eligibilityMode(this.d.env),
       data: this.marketData[r.cfg.symbol] ?? null,
     }));

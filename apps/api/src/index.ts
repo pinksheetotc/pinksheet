@@ -2,11 +2,11 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import pino from 'pino';
-import { encodeFunctionData, erc20Abi, parseAbi, recoverTypedDataAddress, verifyMessage, type Address, type Hex } from 'viem';
+import { encodeFunctionData, erc20Abi, recoverTypedDataAddress, verifyMessage, type Address, type Hex } from 'viem';
 import { z, ZodError } from 'zod';
-import { loadCalendar, loadDeployment, loadEnv, loadMarkets, need, requireDatabaseUrl, urlList } from '@plankton/config';
+import { loadCalendar, loadDeployment, loadEnv, loadMarkets, need, requireDatabaseUrl, urlList } from '@pinksheetsotc/config';
 import {
-  ROBINHOOD_CHAIN_ID,
+  ELYSIUM_CHAIN_ID,
   bellOptionsBookAbi,
   chainTimeSec,
   createChainClient,
@@ -17,7 +17,6 @@ import {
   orderWire,
   oracleAbi,
   payoutDeskAbi,
-  permitTypedData,
   quoteWire,
   readCounter,
   readMarket,
@@ -32,9 +31,9 @@ import {
   type MarketSnapshot,
   type TraderSnapshot,
   type TradeQuoteMsg,
-} from '@plankton/chain';
-import { and, asc, counterActivity, counterNavSnapshots, createDb, desc, eq, gt, gte, indexerCursor, isNull, lt, or, orders, positions, pushSubscriptions, sql, telegramChallenges, telegramLinkCodes, trades, type Db } from '@plankton/db';
-import { closeSizeDeltaE18, sessionAt, stressNavUsdg } from '@plankton/core';
+} from '@pinksheetsotc/chain';
+import { and, asc, counterActivity, counterNavSnapshots, createDb, desc, eq, gt, gte, indexerCursor, isNull, lt, or, orders, positions, pushSubscriptions, sql, telegramChallenges, telegramLinkCodes, trades, type Db } from '@pinksheetsotc/db';
+import { closeSizeDeltaE18, sessionAt, stressNavUsdc } from '@pinksheetsotc/core';
 import { marketLimits, quoteFromChain, type MarketLimits } from './quote.ts';
 import { earningsModeFor } from './earnings-mode.ts';
 import { collateralShortfall, liquidationPriceE18, positionAfterOpen, positionValue, solveOpenSize, targetNotional } from './views.ts';
@@ -42,7 +41,7 @@ import { clientIp, corsOrigins, createRateLimiter, isInternal } from './limits.t
 import { FRESH_WITHIN_SEC, feedRow, type FeedRow, type RawMark } from './feed.ts';
 import { createTape, latestFilings } from './tape.ts';
 import { handleMcp, RPC } from './mcp.ts';
-import { MCP_INSTRUCTIONS, planktonTools } from './mcp-tools.ts';
+import { MCP_INSTRUCTIONS, pinksheetsTools } from './mcp-tools.ts';
 import { createTelegramLinkMessage, startTelegramBot, verifyTelegramLinkSignature } from './telegram.ts';
 import { marketEvents } from './market-events.ts';
 import { consumePushChallenge, createLiquidationChallenge, createPushChallenge, startLiquidationMonitor } from './liquidation-alerts.ts';
@@ -158,15 +157,13 @@ const closeAtMarkCall = (marketId: Hex, bps: number) => {
   return { to: dep.exchange, data: encodeFunctionData({ abi: exchangeAbi, functionName: 'closeAtMark', args: [marketId, bps] }) };
 };
 
-const usdgNonces = parseAbi(['function nonces(address owner) view returns (uint256)']);
-
 // ---------------------------------------------------------------- request shapes
 
 const address = z.string().regex(/^0x[0-9a-fA-F]{40}$/).transform((v) => v as Address);
 const intStr = z.string().regex(/^-?\d+$/).transform((v) => BigInt(v));
 const uintStr = z.string().regex(/^\d+$/).transform((v) => BigInt(v));
 
-const tradeBody = z.object({ market: z.string(), trader: address, sizeDeltaE18: intStr, marginUsdg: uintStr });
+const tradeBody = z.object({ market: z.string(), trader: address, sizeDeltaE18: intStr, marginUsdc: uintStr });
 const closeBody = z.object({
   market: z.string(),
   trader: address,
@@ -181,7 +178,7 @@ const MAX_OPEN_ORDERS_PER_TRADER = 50;
 const MAX_ORDER_LIFETIME_SEC = 30n * 24n * 60n * 60n;
 // Quotes are short-lived, but leave enough time for wallet confirmation and slow RPC gas estimation.
 // The contract rechecks the execution price against the current mark before accepting a quote.
-const QUOTE_TTL_SEC = BigInt(Number(process.env.PLANKTON_LOCAL_QUOTE_TTL) > 0 ? Math.floor(Number(process.env.PLANKTON_LOCAL_QUOTE_TTL)) : 60);
+const QUOTE_TTL_SEC = BigInt(Number(process.env.PINKSHEETS_LOCAL_QUOTE_TTL) > 0 ? Math.floor(Number(process.env.PINKSHEETS_LOCAL_QUOTE_TTL)) : 60);
 
 const app = new Hono<{ Bindings: { ip?: string } }>();
 
@@ -344,11 +341,11 @@ app.get('/v1/markets', async () => {
 app.get('/v1/config', async () => {
   const { client, dep } = chain();
   return json({
-    chainId: ROBINHOOD_CHAIN_ID,
+    chainId: ELYSIUM_CHAIN_ID,
     rung,
     chainTimeSec: await chainTimeSec(client),
     quoteTtlSec: QUOTE_TTL_SEC,
-    contracts: { exchange: dep.exchange, vault: dep.vault, usdg: dep.usdg, payoutDesk: dep.payoutDesk, oracle: dep.oracle, feeRouter: dep.feeRouter, bell: dep.bell ?? null },
+    contracts: { exchange: dep.exchange, vault: dep.vault, usdc: dep.usdc, payoutDesk: dep.payoutDesk, oracle: dep.oracle, feeRouter: dep.feeRouter, bell: dep.bell ?? null },
     markets: markets.map((m) => ({ symbol: m.symbol, class: m.class, marketId: marketIdFor(m.symbol, m.stockToken as Address), stockToken: m.stockToken })),
   });
 });
@@ -357,13 +354,13 @@ app.get('/v1/bell/status', async () => {
   const { client, dep } = chain();
   if (!dep.bell) return json({ deployed: false, linked: false, opensEnabled: false, tradeReady: false });
 
-  const [opensEnabled, quoteSigner, nextTicketId, totalExposureUsdg, linkedBook, optionReserveUsdg, counterUpgradeEta, pendingCounterImplementation] = await Promise.all([
+  const [opensEnabled, quoteSigner, nextTicketId, totalExposureUsdc, linkedBook, optionReserveUsdc, counterUpgradeEta, pendingCounterImplementation] = await Promise.all([
     client.readContract({ address: dep.bell.optionsBook, abi: bellOptionsBookAbi, functionName: 'opensEnabled' }),
     client.readContract({ address: dep.bell.optionsBook, abi: bellOptionsBookAbi, functionName: 'quoteSigner' }),
     client.readContract({ address: dep.bell.optionsBook, abi: bellOptionsBookAbi, functionName: 'nextTicketId' }),
-    client.readContract({ address: dep.bell.optionsBook, abi: bellOptionsBookAbi, functionName: 'totalExposureUsdg' }),
+    client.readContract({ address: dep.bell.optionsBook, abi: bellOptionsBookAbi, functionName: 'totalExposureUsdc' }),
     client.readContract({ address: dep.vault, abi: vaultAbi, functionName: 'optionsBook' }).catch(() => null),
-    client.readContract({ address: dep.vault, abi: vaultAbi, functionName: 'optionReserveUsdg' }).catch(() => null),
+    client.readContract({ address: dep.vault, abi: vaultAbi, functionName: 'optionReserveUsdc' }).catch(() => null),
     client.readContract({ address: dep.vault, abi: vaultAbi, functionName: 'upgradeEta' }).catch(() => null),
     client.readContract({ address: dep.vault, abi: vaultAbi, functionName: 'pendingImplementation' }).catch(() => null),
   ]);
@@ -382,8 +379,8 @@ app.get('/v1/bell/status', async () => {
     settlementOracle: dep.bell.settlementOracle,
     quoteSigner,
     settlementSigners: dep.bell.settlementSigners,
-    optionReserveUsdg,
-    totalExposureUsdg,
+    optionReserveUsdc,
+    totalExposureUsdc,
     nextTicketId,
   });
 });
@@ -496,10 +493,9 @@ app.get('/v1/status', async () => {
 // ---------------------------------------------------------------- quotes
 
 /**
- * Builds the quote from live chain state, has a signer sign it, and returns it with the USDG permit the wallet
- * needs when the trader's collateral does not cover margin + fee (one signature for permit + deposit + open).
+ * Builds the quote from live chain state and reports whether the wallet needs to approve USDC first.
  */
-async function issueQuote(symbol: string, trader: Address, sizeDeltaE18: bigint, marginUsdg: bigint) {
+async function issueQuote(symbol: string, trader: Address, sizeDeltaE18: bigint, marginUsdc: bigint) {
   const m = market(symbol);
   const { client, dep } = chain();
   const startedAt = performance.now();
@@ -524,7 +520,7 @@ async function issueQuote(symbol: string, trader: Address, sizeDeltaE18: bigint,
     cls: m.cfg.class,
     rung,
     sizeDeltaE18,
-    marginUsdg,
+    marginUsdc,
     nowMs,
     calendar,
     windowTz: env.STOCK_TOKEN_WINDOW_TZ,
@@ -538,7 +534,7 @@ async function issueQuote(symbol: string, trader: Address, sizeDeltaE18: bigint,
     trader,
     sizeDeltaE18,
     execPriceE18: result.execPriceE18,
-    feeUsdg: result.feeUsdg,
+    feeUsdc: result.feeUsdc,
     maxLeverageE18,
     markSequence: snap.mark.sequence,
     nonce: BigInt(`0x${randomBytes(8).toString('hex')}`),
@@ -556,19 +552,25 @@ async function issueQuote(symbol: string, trader: Address, sizeDeltaE18: bigint,
     signer,
   }, 'trade quote issued');
 
-  const needed = (result.reducing ? 0n : marginUsdg) + result.feeUsdg;
-  const shortfall = needed > tr.collateralUsdg ? needed - tr.collateralUsdg : 0n;
-  let permit: ReturnType<typeof permitTypedData> | null = null;
-  if (shortfall > 0n) {
-    const nonce = await client.readContract({ address: dep.usdg, abi: usdgNonces, functionName: 'nonces', args: [trader] });
-    permit = permitTypedData(trader, dep.exchange, shortfall, nonce, nowSec + 600n);
-  }
-  return { quote: wire(quote), signature, signer, reducing: result.reducing, spreadBps: result.spreadBps, permit };
+  const needed = (result.reducing ? 0n : marginUsdc) + result.feeUsdc;
+  const shortfall = needed > tr.collateralUsdc ? needed - tr.collateralUsdc : 0n;
+  const allowance = shortfall > 0n
+    ? await client.readContract({ address: dep.usdc, abi: erc20Abi, functionName: 'allowance', args: [trader, dep.exchange] })
+    : 0n;
+  return {
+    quote: wire(quote),
+    signature,
+    signer,
+    reducing: result.reducing,
+    spreadBps: result.spreadBps,
+    approvalRequired: allowance < shortfall,
+    permit: null,
+  };
 }
 
 app.post('/v1/quote/trade', async (c) => {
   const b = tradeBody.parse(await c.req.json().catch(() => null));
-  return json(await issueQuote(b.market, b.trader, b.sizeDeltaE18, b.marginUsdg));
+  return json(await issueQuote(b.market, b.trader, b.sizeDeltaE18, b.marginUsdc));
 });
 
 // ---------------------------------------------------------------- ticket preview (no signature, no signer budget)
@@ -578,16 +580,16 @@ const previewQuery = z
   .object({
     market: z.string(),
     trader: address.optional(),
-    // Three ways to say what to trade. side + marginUsdg + leverage sizes the ticket for you; sizeBps closes part of the
+    // Three ways to say what to trade. side + marginUsdc + leverage sizes the ticket for you; sizeBps closes part of the
     // trader's position; sizeDeltaE18 is an explicit size.
     side: z.enum(['long', 'short']).optional(),
-    marginUsdg: uintStr.optional(),
+    marginUsdc: uintStr.optional(),
     leverage: z.string().regex(/^\d{1,2}(\.\d{1,3})?$/).optional(),
     sizeBps: z.coerce.number().int().min(1).max(10_000).optional(),
     sizeDeltaE18: intStr.optional(),
   })
-  .refine((q) => (q.side && q.marginUsdg !== undefined && q.leverage) || q.sizeBps !== undefined || q.sizeDeltaE18 !== undefined, {
-    message: 'give side + marginUsdg + leverage, or sizeBps, or sizeDeltaE18',
+  .refine((q) => (q.side && q.marginUsdc !== undefined && q.leverage) || q.sizeBps !== undefined || q.sizeDeltaE18 !== undefined, {
+    message: 'give side + marginUsdc + leverage, or sizeBps, or sizeDeltaE18',
   });
 
 /**
@@ -600,7 +602,7 @@ app.get('/v1/quote/preview', async (c) => {
   const { client, dep } = chain();
   const [rawSnap, tr, nowSec, live, catalysts]: [MarketSnapshot, TraderSnapshot, bigint, Map<string, LiveMark> | null, Awaited<ReturnType<typeof tape.catalysts>>] = await Promise.all([
     readMarket(client, dep, m.marketId),
-    q.trader ? readTrader(client, dep, m.marketId, q.trader) : Promise.resolve({ position: EMPTY_POSITION, collateralUsdg: 0n, walletNotionalUsdg: 0n }),
+    q.trader ? readTrader(client, dep, m.marketId, q.trader) : Promise.resolve({ position: EMPTY_POSITION, collateralUsdc: 0n, walletNotionalUsdc: 0n }),
     chainTimeSec(client),
     liveMarks(),
     tape.catalysts(),
@@ -611,15 +613,15 @@ app.get('/v1/quote/preview', async (c) => {
   if (markE18 === 0n) return json({ ok: false, code: 'no_mark', message: 'this market has no price yet', markE18 });
 
   const nowMs = Number(nowSec) * 1000;
-  const marginUsdg = q.marginUsdg ?? 0n;
+  const marginUsdc = q.marginUsdc ?? 0n;
   const earnings = earningsModeFor(catalysts.earnings, m.cfg.symbol, Number(nowSec) * 1000);
   const run = (sizeDeltaE18: bigint) =>
-    quoteFromChain({ snap, trader: tr, cls: m.cfg.class, rung, sizeDeltaE18, marginUsdg, nowMs, calendar, windowTz: env.STOCK_TOKEN_WINDOW_TZ, minOpenSpreadBps: live?.get(m.cfg.symbol)?.minOpenSpreadBps ?? 5, maxLeverageCapE18: earnings.maxLeverageE18 ?? undefined });
+    quoteFromChain({ snap, trader: tr, cls: m.cfg.class, rung, sizeDeltaE18, marginUsdc, nowMs, calendar, windowTz: env.STOCK_TOKEN_WINDOW_TZ, minOpenSpreadBps: live?.get(m.cfg.symbol)?.minOpenSpreadBps ?? 5, maxLeverageCapE18: earnings.maxLeverageE18 ?? undefined });
 
   let sizeDeltaE18: bigint;
   let outcome: ReturnType<typeof run>;
-  if (q.side && q.leverage && q.marginUsdg !== undefined) {
-    const solved = solveOpenSize((s) => { const r = run(s); return { result: r.result, execPriceE18: r.execPriceE18 }; }, q.side, targetNotional(q.marginUsdg, q.leverage), markE18);
+  if (q.side && q.leverage && q.marginUsdc !== undefined) {
+    const solved = solveOpenSize((s) => { const r = run(s); return { result: r.result, execPriceE18: r.execPriceE18 }; }, q.side, targetNotional(q.marginUsdc, q.leverage), markE18);
     sizeDeltaE18 = solved.sizeDeltaE18;
     outcome = run(sizeDeltaE18);
   } else if (q.sizeBps !== undefined) {
@@ -634,21 +636,21 @@ app.get('/v1/quote/preview', async (c) => {
   const { result } = outcome;
   if (!result.ok) return json({ ok: false, code: result.code, message: result.message, sizeDeltaE18, markE18 });
 
-  const current = { sizeE18: tr.position.size, entryE18: tr.position.entry, marginUsdg: BigInt(tr.position.margin) };
-  const after = result.reducing ? null : positionAfterOpen(current, sizeDeltaE18, result.execPriceE18, marginUsdg);
+  const current = { sizeE18: tr.position.size, entryE18: tr.position.entry, marginUsdc: BigInt(tr.position.margin) };
+  const after = result.reducing ? null : positionAfterOpen(current, sizeDeltaE18, result.execPriceE18, marginUsdc);
   return json({
     ok: true,
     sizeDeltaE18,
     execPriceE18: result.execPriceE18,
-    feeUsdg: result.feeUsdg,
-    notionalUsdg: result.notionalUsdg,
+    feeUsdc: result.feeUsdc,
+    notionalUsdc: result.notionalUsdc,
     maxLeverageE18: outcome.maxLeverageE18,
     reducing: result.reducing,
     spreadBps: result.spreadBps,
     markE18,
     liquidationE18: after ? liquidationPriceE18(after, snap.cfg.maintenanceMarginBps) : null,
-    collateralUsdg: tr.collateralUsdg,
-    shortfallUsdg: collateralShortfall(marginUsdg, result.feeUsdg, result.reducing, tr.collateralUsdg),
+    collateralUsdc: tr.collateralUsdc,
+    shortfallUsdc: collateralShortfall(marginUsdc, result.feeUsdc, result.reducing, tr.collateralUsdc),
   });
 });
 
@@ -703,7 +705,7 @@ app.post('/v1/orders', async (c) => {
   if (order.expiry > now + MAX_ORDER_LIFETIME_SEC) throw new HttpError(422, 'order expiry cannot be more than 30 days away');
 
   const entryOrder = !order.reduceOnly && order.sizeBps === 0 && order.sizeDeltaE18 !== 0n;
-  if (entryOrder && order.marginUsdg === 0n) throw new HttpError(422, 'entry orders require deposited collateral');
+  if (entryOrder && order.marginUsdc === 0n) throw new HttpError(422, 'entry orders require deposited collateral');
 
   const signer = await recoverTypedDataAddress({
     domain: exchangeDomain(dep.exchange),
@@ -742,13 +744,13 @@ app.post('/v1/orders', async (c) => {
         const parsed = orderWire.safeParse(row.body);
         if (!parsed.success) throw new HttpError(503, 'could not verify existing order collateral reservations');
         const pending = parsed.data;
-        if (!pending.reduceOnly && pending.sizeBps === 0 && pending.sizeDeltaE18 !== 0n) reserved += pending.marginUsdg;
+        if (!pending.reduceOnly && pending.sizeBps === 0 && pending.sizeDeltaE18 !== 0n) reserved += pending.marginUsdc;
       }
-      if (collateral < reserved + order.marginUsdg) {
+      if (collateral < reserved + order.marginUsdc) {
         throw new HttpError(422, 'insufficient deposited collateral after existing entry orders are reserved', {
-          collateralUsdg: collateral.toString(),
-          reservedUsdg: reserved.toString(),
-          requiredUsdg: order.marginUsdg.toString(),
+          collateralUsdc: collateral.toString(),
+          reservedUsdc: reserved.toString(),
+          requiredUsdc: order.marginUsdc.toString(),
         });
       }
     }
@@ -796,7 +798,7 @@ app.delete('/v1/orders/:nonce', async (c) => {
   if (!/^\d+$/.test(nonceStr)) throw new HttpError(400, 'bad nonce');
   const nonce = BigInt(nonceStr);
   const b = cancelBody.parse(await c.req.json().catch(() => null));
-  const ok = await verifyMessage({ address: b.trader, message: `plankton:cancel-order:${nonce}`, signature: b.signature });
+  const ok = await verifyMessage({ address: b.trader, message: `pinksheetsotc:cancel-order:${nonce}`, signature: b.signature });
   if (!ok) throw new HttpError(422, 'signature does not match the trader');
 
   const { dep } = chain();
@@ -841,8 +843,8 @@ app.get('/v1/accounts/:addr', async (c) => {
       marketId: trades.marketId,
       sizeDeltaE18: trades.sizeDeltaE18,
       priceE18: trades.priceE18,
-      feeUsdg: trades.feeUsdg,
-      realizedPnlUsdg: trades.realizedPnlUsdg,
+      feeUsdc: trades.feeUsdc,
+      realizedPnlUsdc: trades.realizedPnlUsdc,
       path: trades.path,
     }).from(trades).where(eq(trades.trader, trader)).orderBy(desc(trades.at), desc(trades.txHash), desc(trades.logIndex)).limit(50),
   ]);
@@ -913,13 +915,13 @@ app.get('/v1/leaderboard', async () => {
   const end = new Date(start.getTime() + 7 * 24 * 60 * 60 * 1000);
   const rows = await db().select({
     trader: trades.trader,
-    realizedPnlUsdg: sql<string>`COALESCE(SUM(${trades.realizedPnlUsdg}), 0)::text`,
-    feesUsdg: sql<string>`COALESCE(SUM(${trades.feeUsdg}), 0)::text`,
+    realizedPnlUsdc: sql<string>`COALESCE(SUM(${trades.realizedPnlUsdc}), 0)::text`,
+    feesUsdc: sql<string>`COALESCE(SUM(${trades.feeUsdc}), 0)::text`,
     fills: sql<number>`COUNT(*)::int`,
   }).from(trades)
     .where(and(gte(trades.at, start), lt(trades.at, end)))
     .groupBy(trades.trader)
-    .orderBy(desc(sql`SUM(${trades.realizedPnlUsdg}) - SUM(${trades.feeUsdg})`), asc(trades.trader))
+    .orderBy(desc(sql`SUM(${trades.realizedPnlUsdc}) - SUM(${trades.feeUsdc})`), asc(trades.trader))
     .limit(50);
   const body = {
     period: 'utc-week',
@@ -930,9 +932,9 @@ app.get('/v1/leaderboard', async () => {
     rows: rows.map((row, index) => ({
       rank: index + 1,
       trader: row.trader,
-      realizedPnlUsdg: row.realizedPnlUsdg,
-      feesUsdg: row.feesUsdg,
-      netPnlUsdg: (BigInt(row.realizedPnlUsdg) - BigInt(row.feesUsdg)).toString(),
+      realizedPnlUsdc: row.realizedPnlUsdc,
+      feesUsdc: row.feesUsdc,
+      netPnlUsdc: (BigInt(row.realizedPnlUsdc) - BigInt(row.feesUsdc)).toString(),
       fills: row.fills,
     })),
   };
@@ -955,10 +957,9 @@ app.get('/v1/accounts/:addr/state', async (c) => {
       contracts: [
         { address: dep.exchange, abi: exchangeAbi, functionName: 'collateral', args: [who] },
         { address: dep.exchange, abi: exchangeAbi, functionName: 'walletNotional', args: [who] },
-        { address: dep.usdg, abi: erc20Abi, functionName: 'balanceOf', args: [who] },
-        { address: dep.usdg, abi: usdgNonces, functionName: 'nonces', args: [who] },
-        { address: dep.usdg, abi: erc20Abi, functionName: 'allowance', args: [who, dep.exchange] },
-        { address: dep.usdg, abi: erc20Abi, functionName: 'allowance', args: [who, dep.vault] },
+        { address: dep.usdc, abi: erc20Abi, functionName: 'balanceOf', args: [who] },
+        { address: dep.usdc, abi: erc20Abi, functionName: 'allowance', args: [who, dep.exchange] },
+        { address: dep.usdc, abi: erc20Abi, functionName: 'allowance', args: [who, dep.vault] },
         { address: dep.vault, abi: vaultAbi, functionName: 'balanceOf', args: [who] },
         { address: dep.vault, abi: vaultAbi, functionName: 'navPerShareE18' },
       ],
@@ -969,21 +970,21 @@ app.get('/v1/accounts/:addr/state', async (c) => {
     }),
     tradingForMany(),
   ]);
-  const [collateral, walletNotional, usdgBalance, usdgNonce, allowExchange, allowVault, shares, navPerShare] = head;
+  const [collateral, walletNotional, usdcBalance, allowExchange, allowVault, shares, navPerShare] = head;
   const open = held.flatMap((p, i) => {
     if (p.size === 0n) return [];
     const m = markets[i]!;
     const lim = limits[i];
     const markE18 = lim?.markE18 ?? 0n;
     const mm = lim?.maintenanceMarginBps ?? 500;
-    const view = { sizeE18: p.size, entryE18: p.entry, marginUsdg: BigInt(p.margin) };
+    const view = { sizeE18: p.size, entryE18: p.entry, marginUsdc: BigInt(p.margin) };
     return [
       {
         symbol: m.symbol,
         marketId: ids[i]!,
         sizeE18: p.size,
         entryE18: p.entry,
-        marginUsdg: BigInt(p.margin),
+        marginUsdc: BigInt(p.margin),
         openedAt: BigInt(p.openedAt),
         markE18,
         maintenanceMarginBps: mm,
@@ -994,14 +995,13 @@ app.get('/v1/accounts/:addr/state', async (c) => {
   });
   return json({
     trader: addr.toLowerCase(),
-    collateralUsdg: collateral,
-    walletNotionalUsdg: walletNotional,
-    usdgBalance,
-    usdgNonce,
-    usdgAllowanceExchange: allowExchange,
-    usdgAllowanceVault: allowVault,
+    collateralUsdc: collateral,
+    walletNotionalUsdc: walletNotional,
+    usdcBalance,
+    usdcAllowanceExchange: allowExchange,
+    usdcAllowanceVault: allowVault,
     vaultShares: shares,
-    vaultSharesValueUsdg: (shares * navPerShare) / 10n ** 18n,
+    vaultSharesValueUsdc: (shares * navPerShare) / 10n ** 18n,
     positions: open,
   });
 });
@@ -1028,7 +1028,7 @@ app.get('/v1/accounts/:addr/claims', async (c) => {
     .filter(({ row }) => row[0].toLowerCase() === addr.toLowerCase())
     .map(({ id, row }) => ({
       id,
-      amountUsdg: row[1],
+      amountUsdc: row[1],
       claimableAt: row[2],
       frozenUntil: row[3],
       claimed: row[4],
@@ -1039,7 +1039,7 @@ app.get('/v1/accounts/:addr/claims', async (c) => {
 
 // ---------------------------------------------------------------- public price feed
 
-// The Plankton price feed: the latest price each market has on-chain in MarkOracle, read straight from the chain and open to any
+// The Pinksheets price feed: the latest price each market has on-chain in MarkOracle, read straight from the chain and open to any
 // website or script (CORS *). Marks are published when someone is about to trade, so a quiet market's price can be minutes old:
 // every row carries its age so a reader can judge it. The API keeps a short in-memory response cache; the contract is the source.
 const FEED_TTL_MS = 2_000;
@@ -1053,7 +1053,7 @@ async function buildFeed() {
     client.multicall({ allowFailure: false, contracts: markets.map((m) => ({ address: dep.oracle, abi: oracleAbi, functionName: 'markOf' as const, args: [marketIdFor(m.symbol, m.stockToken as Address)] })) }),
   ]);
   const rows = markets.map((m, i) => feedRow(m.symbol, m.class, marketIdFor(m.symbol, m.stockToken as Address), marks[i] as RawMark, nowSec));
-  const body = { chainId: ROBINHOOD_CHAIN_ID, oracle: dep.oracle, chainTimeSec: nowSec, freshWithinSec: FRESH_WITHIN_SEC, markets: rows };
+  const body = { chainId: ELYSIUM_CHAIN_ID, oracle: dep.oracle, chainTimeSec: nowSec, freshWithinSec: FRESH_WITHIN_SEC, markets: rows };
   feedCache = { at: Date.now(), body };
   return body;
 }
@@ -1068,7 +1068,7 @@ async function buildMarketFeed(symbol: string) {
     client.readContract({ address: dep.oracle, abi: oracleAbi, functionName: 'markOf', args: [selected.marketId] }),
   ]);
   const row = feedRow(key, selected.cfg.class, selected.marketId, rawMark as RawMark, nowSec);
-  const body = { chainId: ROBINHOOD_CHAIN_ID, oracle: dep.oracle, chainTimeSec: nowSec, freshWithinSec: FRESH_WITHIN_SEC, market: row };
+  const body = { chainId: ELYSIUM_CHAIN_ID, oracle: dep.oracle, chainTimeSec: nowSec, freshWithinSec: FRESH_WITHIN_SEC, market: row };
   marketFeedCache.set(key, { at: Date.now(), body });
   return body;
 }
@@ -1094,9 +1094,9 @@ app.get('/v1/counter/history', async () => {
   const { client, dep } = chain();
   const [snapshots, activity, realized, cursor, head, current] = await Promise.all([
     db().select().from(counterNavSnapshots).where(gte(counterNavSnapshots.at, historyFrom)).orderBy(asc(counterNavSnapshots.at)),
-    db().select({ kind: counterActivity.kind, amountUsdg: sql<string>`coalesce(sum(${counterActivity.amountUsdg}), 0)` })
+    db().select({ kind: counterActivity.kind, amountUsdc: sql<string>`coalesce(sum(${counterActivity.amountUsdc}), 0)` })
       .from(counterActivity).where(gte(counterActivity.at, activityFrom)).groupBy(counterActivity.kind),
-    db().select({ traderPnlUsdg: sql<string>`coalesce(sum(${trades.realizedPnlUsdg}), 0)` }).from(trades).where(gte(trades.at, activityFrom)),
+    db().select({ traderPnlUsdc: sql<string>`coalesce(sum(${trades.realizedPnlUsdc}), 0)` }).from(trades).where(gte(trades.at, activityFrom)),
     db().select().from(indexerCursor).where(eq(indexerCursor.name, 'counter-activity')),
     client.getBlockNumber(),
     readCounter(client, dep),
@@ -1112,23 +1112,23 @@ app.get('/v1/counter/history', async () => {
     const bps = (Math.pow(ratio, 1 / elapsedYears) - 1) * 10_000;
     return Number.isFinite(bps) ? Math.round(bps) : null;
   };
-  const byKind = new Map(activity.map((row) => [row.kind, row.amountUsdg]));
-  const traderPnlUsdg = BigInt(realized[0]?.traderPnlUsdg ?? '0');
+  const byKind = new Map(activity.map((row) => [row.kind, row.amountUsdc]));
+  const traderPnlUsdc = BigInt(realized[0]?.traderPnlUsdc ?? '0');
   return json({
     sampledHourly: true,
     historyStartsAt: snapshots[0]?.at ?? null,
     currentAt: now,
-    currentNavUsdg: current.navUsdg,
+    currentNavUsdc: current.navUsdc,
     currentNavPerShareE18: current.navPerShareE18,
     activityReady,
     aprBps: { days7: annualizedBps(7), days30: annualizedBps(30), days90: annualizedBps(90) },
-    snapshots: snapshots.map((row) => ({ at: row.at, navUsdg: row.navUsdg, navPerShareE18: row.navPerShareE18 })),
+    snapshots: snapshots.map((row) => ({ at: row.at, navUsdc: row.navUsdc, navPerShareE18: row.navPerShareE18 })),
     contributors30d: {
-      counterFeeIncomeUsdg: byKind.get('fee_income') ?? '0',
-      traderRealizedPnlUsdg: traderPnlUsdg.toString(),
-      counterSideTraderPnlUsdg: (-traderPnlUsdg).toString(),
-      badDebtCreatedUsdg: byKind.get('bad_debt') ?? '0',
-      badDebtCoveredUsdg: byKind.get('bad_debt_covered') ?? '0',
+      counterFeeIncomeUsdc: byKind.get('fee_income') ?? '0',
+      traderRealizedPnlUsdc: traderPnlUsdc.toString(),
+      counterSideTraderPnlUsdc: (-traderPnlUsdc).toString(),
+      badDebtCreatedUsdc: byKind.get('bad_debt') ?? '0',
+      badDebtCoveredUsdc: byKind.get('bad_debt_covered') ?? '0',
     },
   });
 });
@@ -1146,20 +1146,20 @@ app.get('/v1/ledger', async () => {
   const perMarket = entries.map(([symbol], i) => {
     const snap = snapshots[i]!;
     const cap = capacities[i]!;
-    const V = counter.navUsdg;
+    const V = counter.navUsdc;
     return {
       symbol,
-      longOiUsdg: snap.longOI,
-      shortOiUsdg: snap.shortOI,
-      netSkewCapUsdg: (V * BigInt(snap.cfg.netSkewBpsOfV)) / 10_000n,
-      grossCapUsdg: (V * BigInt(snap.cfg.grossOiBpsOfV)) / 10_000n,
-      longRoomUsdg: cap[0],
-      shortRoomUsdg: cap[1],
-      badDebtUsdg: snap.badDebt,
+      longOiUsdc: snap.longOI,
+      shortOiUsdc: snap.shortOI,
+      netSkewCapUsdc: (V * BigInt(snap.cfg.netSkewBpsOfV)) / 10_000n,
+      grossCapUsdc: (V * BigInt(snap.cfg.grossOiBpsOfV)) / 10_000n,
+      longRoomUsdc: cap[0],
+      shortRoomUsdc: cap[1],
+      badDebtUsdc: snap.badDebt,
     };
   });
-  const nets = perMarket.map((r) => r.longOiUsdg - r.shortOiUsdg);
-  const stress = stressNavUsdg(counter.navUsdg, nets, 2_500);
+  const nets = perMarket.map((r) => r.longOiUsdc - r.shortOiUsdc);
+  const stress = stressNavUsdc(counter.navUsdc, nets, 2_500);
   return json({ counter, stress25: stress, markets: perMarket });
 });
 
@@ -1216,7 +1216,7 @@ app.get('/v1/filings/:symbol', async (c) => {
   return json({ updatedAt: body.updatedAt, lookbackDays: body.lookbackDays, symbol: entry.symbol, cik: entry.cik, company: entry.company, filings });
 });
 
-// Market-wide trading halts from Nasdaq over the last three days, newest first. ?listed=1 keeps Plankton markets only.
+// Market-wide trading halts from Nasdaq over the last three days, newest first. ?listed=1 keeps Pinksheets markets only.
 app.get('/v1/halts', async (c) => {
   const body = await fromTape('the halts board', () => fromMark<{ updatedAt: number | null; halts: Array<{ listed: boolean }> }>('/halts'));
   const listedOnly = c.req.query('listed') === '1';
@@ -1227,7 +1227,7 @@ app.get('/v1/halts', async (c) => {
 
 // POST /mcp speaks the Model Context Protocol (Streamable HTTP, JSON answers, no sessions). Each tool reads one of the
 // public routes above in-process, carrying the caller's address so the caller's own rate limit applies.
-const MCP_INFO = { name: 'plankton', title: 'Plankton market data', version: '1.0.0', instructions: MCP_INSTRUCTIONS };
+const MCP_INFO = { name: 'pinksheetsotc', title: 'Pinksheets market data', version: '1.0.0', instructions: MCP_INSTRUCTIONS };
 const FORWARDED = ['x-forwarded-for', 'x-real-ip', 'x-visitor-ip', 'x-web-proxy-token', 'x-internal-token'];
 app.post('/mcp', async (c) => {
   let message: unknown;
@@ -1249,7 +1249,7 @@ app.post('/mcp', async (c) => {
     if (!res.ok) throw new Error(body?.error ? `${body.error}${body.message ? `: ${body.message}` : ''}` : `HTTP ${res.status}`);
     return body;
   };
-  const answer = await handleMcp(message, planktonTools(get), MCP_INFO);
+  const answer = await handleMcp(message, pinksheetsTools(get), MCP_INFO);
   if (answer === null) return new Response(null, { status: 202 });
   return json(answer);
 });
@@ -1302,7 +1302,7 @@ startTelegramBot({
         return row ? BigInt(row.pps) : null;
       };
       const [c, pps24hAgo, pps7dAgo] = await Promise.all([readCounter(client, dep), ppsAt(24 * 3_600_000), ppsAt(7 * 24 * 3_600_000)]);
-      return { navUsdg: BigInt(c.navUsdg), navPerShareE18: BigInt(c.navPerShareE18), totalShares: BigInt(c.totalShares), pps24hAgo, pps7dAgo };
+      return { navUsdc: BigInt(c.navUsdc), navPerShareE18: BigInt(c.navPerShareE18), totalShares: BigInt(c.totalShares), pps24hAgo, pps7dAgo };
     },
     getShares: async (wallet: string) => {
       const { client, dep } = chain();

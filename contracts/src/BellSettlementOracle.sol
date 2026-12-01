@@ -78,7 +78,7 @@ contract BellSettlementOracle is EIP712, Ownable2Step {
     error BadSignatures();
     error NonceUsed();
 
-    constructor(address owner_, address[3] memory signers_) EIP712("Plankton Bell Settlement", "1") Ownable(owner_) {
+    constructor(address owner_, address[3] memory signers_) EIP712("Pinksheets OTC Bell Settlement", "1") Ownable(owner_) {
         if (owner_ == address(0)) revert ZeroAddress();
         for (uint256 i; i < signers_.length; ++i) {
             if (signers_[i] == address(0)) revert ZeroAddress();

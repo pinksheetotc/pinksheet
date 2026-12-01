@@ -28,7 +28,7 @@ contract BellOptionsBook is EIP712, Ownable2Step {
     uint256 public constant GLOBAL_CAP_BPS = 5_000;
 
     bytes32 private constant QUOTE_TYPEHASH = keccak256(
-        "BellQuote(address trader,bytes32 marketId,uint64 expiry,uint256 strikeE18,uint8 optionType,uint256 payoutUsdg,uint256 premiumUsdg,uint64 markSequence,uint64 validUntil,uint256 nonce)"
+        "BellQuote(address trader,bytes32 marketId,uint64 expiry,uint256 strikeE18,uint8 optionType,uint256 payoutUsdc,uint256 premiumUsdc,uint64 markSequence,uint64 validUntil,uint256 nonce)"
     );
 
     enum OptionType { Call, Put }
@@ -40,8 +40,8 @@ contract BellOptionsBook is EIP712, Ownable2Step {
         uint64 expiry;
         uint256 strikeE18;
         OptionType optionType;
-        uint256 payoutUsdg;
-        uint256 premiumUsdg;
+        uint256 payoutUsdc;
+        uint256 premiumUsdc;
         uint64 markSequence;
         uint64 validUntil;
         uint256 nonce;
@@ -52,15 +52,15 @@ contract BellOptionsBook is EIP712, Ownable2Step {
         bytes32 marketId;
         uint64 expiry;
         uint256 strikeE18;
-        uint256 payoutUsdg;
-        uint256 premiumUsdg;
-        uint256 reservedUsdg;
+        uint256 payoutUsdc;
+        uint256 premiumUsdc;
+        uint256 reservedUsdc;
         OptionType optionType;
         Outcome outcome;
         bool claimed;
     }
 
-    IERC20 public immutable usdg;
+    IERC20 public immutable usdc;
     ICounterVault public immutable counter;
     IMarkOracle public immutable markOracle;
     IExchangeMarketRisk public immutable exchange;
@@ -70,17 +70,17 @@ contract BellOptionsBook is EIP712, Ownable2Step {
     uint256 public nextTicketId = 1;
     mapping(uint256 => Ticket) public tickets;
     mapping(uint256 => bool) public usedQuoteNonce;
-    mapping(bytes32 => uint256) public marketExposureUsdg;
-    mapping(bytes32 => uint256) public seriesExposureUsdg;
-    mapping(uint64 => uint256) public expiryExposureUsdg;
-    uint256 public totalExposureUsdg;
-    mapping(address => mapping(bytes32 => uint256)) public walletMarketExposureUsdg;
+    mapping(bytes32 => uint256) public marketExposureUsdc;
+    mapping(bytes32 => uint256) public seriesExposureUsdc;
+    mapping(uint64 => uint256) public expiryExposureUsdc;
+    uint256 public totalExposureUsdc;
+    mapping(address => mapping(bytes32 => uint256)) public walletMarketExposureUsdc;
 
     event OpensEnabled(bool enabled);
     event QuoteSignerChanged(address indexed signer);
-    event TicketBought(uint256 indexed ticketId, address indexed buyer, bytes32 indexed marketId, uint64 expiry, uint256 strikeE18, uint256 payoutUsdg, uint256 premiumUsdg, OptionType optionType);
-    event TicketResolved(uint256 indexed ticketId, Outcome outcome, uint256 liabilityUsdg, uint256 settlementPriceE18);
-    event TicketClaimed(uint256 indexed ticketId, address indexed buyer, uint256 amountUsdg);
+    event TicketBought(uint256 indexed ticketId, address indexed buyer, bytes32 indexed marketId, uint64 expiry, uint256 strikeE18, uint256 payoutUsdc, uint256 premiumUsdc, OptionType optionType);
+    event TicketResolved(uint256 indexed ticketId, Outcome outcome, uint256 liabilityUsdc, uint256 settlementPriceE18);
+    event TicketClaimed(uint256 indexed ticketId, address indexed buyer, uint256 amountUsdc);
 
     error ZeroAddress();
     error OpensClosed();
@@ -94,13 +94,13 @@ contract BellOptionsBook is EIP712, Ownable2Step {
     error NotClaimable();
 
     constructor(
-        address owner_, IERC20 usdg_, ICounterVault counter_, IMarkOracle markOracle_,
+        address owner_, IERC20 usdc_, ICounterVault counter_, IMarkOracle markOracle_,
         IExchangeMarketRisk exchange_, BellSettlementOracle settlementOracle_, address quoteSigner_
-    ) EIP712("Plankton Bell Options", "1") Ownable(owner_) {
-        if (owner_ == address(0) || address(usdg_) == address(0) || address(counter_) == address(0)
+    ) EIP712("Pinksheets OTC Bell Options", "1") Ownable(owner_) {
+        if (owner_ == address(0) || address(usdc_) == address(0) || address(counter_) == address(0)
             || address(markOracle_) == address(0) || address(exchange_) == address(0)
             || address(settlementOracle_) == address(0) || quoteSigner_ == address(0)) revert ZeroAddress();
-        usdg = usdg_;
+        usdc = usdc_;
         counter = counter_;
         markOracle = markOracle_;
         exchange = exchange_;
@@ -126,51 +126,51 @@ contract BellOptionsBook is EIP712, Ownable2Step {
             || block.timestamp - mark.updatedAt > MAX_MARK_AGE || mark.sequence != q.markSequence) revert StaleMark();
         if (q.trader != msg.sender || q.marketId == bytes32(0) || q.expiry < block.timestamp + MIN_EXPIRY
             || q.expiry > block.timestamp + MAX_EXPIRY || q.validUntil < block.timestamp
-            || q.validUntil > block.timestamp + MAX_MARK_AGE || q.strikeE18 == 0 || q.payoutUsdg == 0
-            || q.premiumUsdg == 0 || q.optionType > OptionType.Put || usedQuoteNonce[q.nonce]) revert BadQuote();
+            || q.validUntil > block.timestamp + MAX_MARK_AGE || q.strikeE18 == 0 || q.payoutUsdc == 0
+            || q.premiumUsdc == 0 || q.optionType > OptionType.Put || usedQuoteNonce[q.nonce]) revert BadQuote();
         if (ECDSA.recover(_hashTypedDataV4(keccak256(abi.encode(
             QUOTE_TYPEHASH, q.trader, q.marketId, q.expiry, q.strikeE18, q.optionType,
-            q.payoutUsdg, q.premiumUsdg, q.markSequence, q.validUntil, q.nonce
+            q.payoutUsdc, q.premiumUsdc, q.markSequence, q.validUntil, q.nonce
         ))), signature) != quoteSigner) revert BadSignature();
 
         (uint256 refClose,, bool hasReference) = settlementOracle.referenceOf(q.marketId, q.expiry);
         if (!hasReference || !_allowedStrike(q.strikeE18, refClose)) revert BadQuote();
-        uint256 minPremium = Math.mulDiv(q.payoutUsdg, MIN_PREMIUM_BPS, BPS, Math.Rounding.Ceil);
-        if (q.premiumUsdg < minPremium || q.premiumUsdg > q.payoutUsdg) revert BadQuote();
+        uint256 minPremium = Math.mulDiv(q.payoutUsdc, MIN_PREMIUM_BPS, BPS, Math.Rounding.Ceil);
+        if (q.premiumUsdc < minPremium || q.premiumUsdc > q.payoutUsdc) revert BadQuote();
 
-        uint256 nav = counter.navUsdg();
+        uint256 nav = counter.navUsdc();
         if (nav == 0) revert RiskLimit();
         bytes32 series = settlementOracle.seriesKey(q.marketId, q.expiry);
         (uint128 longOI, uint128 shortOI,,,) = exchange.marketInfo(q.marketId);
-        uint256 marketExposure = marketExposureUsdg[q.marketId];
+        uint256 marketExposure = marketExposureUsdc[q.marketId];
         uint256 perpsGross = uint256(longOI) + shortOI;
         uint256 tickerCap = Math.mulDiv(nav, TICKER_CAP_BPS, BPS);
         uint256 combinedCap = Math.mulDiv(nav, TICKER_COMBINED_CAP_BPS, BPS);
         uint256 walletCap = Math.mulDiv(nav, WALLET_CAP_BPS, BPS);
         uint256 expiryCap = Math.mulDiv(nav, EXPIRY_CAP_BPS, BPS);
         uint256 globalCap = Math.mulDiv(nav, GLOBAL_CAP_BPS, BPS);
-        if (_exceeds(marketExposure, q.payoutUsdg, tickerCap)
+        if (_exceeds(marketExposure, q.payoutUsdc, tickerCap)
             || perpsGross > combinedCap
             || marketExposure > combinedCap - perpsGross
-            || q.payoutUsdg > combinedCap - perpsGross - marketExposure
-            || _exceeds(walletMarketExposureUsdg[msg.sender][q.marketId], q.payoutUsdg, walletCap)
-            || _exceeds(expiryExposureUsdg[q.expiry], q.payoutUsdg, expiryCap)
-            || _exceeds(totalExposureUsdg, q.payoutUsdg, globalCap)
-            || q.premiumUsdg > type(uint256).max - q.payoutUsdg) revert RiskLimit();
+            || q.payoutUsdc > combinedCap - perpsGross - marketExposure
+            || _exceeds(walletMarketExposureUsdc[msg.sender][q.marketId], q.payoutUsdc, walletCap)
+            || _exceeds(expiryExposureUsdc[q.expiry], q.payoutUsdc, expiryCap)
+            || _exceeds(totalExposureUsdc, q.payoutUsdc, globalCap)
+            || q.premiumUsdc > type(uint256).max - q.payoutUsdc) revert RiskLimit();
 
         usedQuoteNonce[q.nonce] = true;
-        marketExposureUsdg[q.marketId] += q.payoutUsdg;
-        seriesExposureUsdg[series] += q.payoutUsdg;
-        expiryExposureUsdg[q.expiry] += q.payoutUsdg;
-        totalExposureUsdg += q.payoutUsdg;
-        walletMarketExposureUsdg[msg.sender][q.marketId] += q.payoutUsdg;
-        usdg.safeTransferFrom(msg.sender, address(counter), q.premiumUsdg);
-        uint256 reserve = q.payoutUsdg + q.premiumUsdg;
+        marketExposureUsdc[q.marketId] += q.payoutUsdc;
+        seriesExposureUsdc[series] += q.payoutUsdc;
+        expiryExposureUsdc[q.expiry] += q.payoutUsdc;
+        totalExposureUsdc += q.payoutUsdc;
+        walletMarketExposureUsdc[msg.sender][q.marketId] += q.payoutUsdc;
+        usdc.safeTransferFrom(msg.sender, address(counter), q.premiumUsdc);
+        uint256 reserve = q.payoutUsdc + q.premiumUsdc;
         counter.reserveOptionPayout(reserve);
         ticketId = nextTicketId++;
-        tickets[ticketId] = Ticket(msg.sender, q.marketId, q.expiry, q.strikeE18, q.payoutUsdg,
-            q.premiumUsdg, reserve, q.optionType, Outcome.Unresolved, false);
-        emit TicketBought(ticketId, msg.sender, q.marketId, q.expiry, q.strikeE18, q.payoutUsdg, q.premiumUsdg, q.optionType);
+        tickets[ticketId] = Ticket(msg.sender, q.marketId, q.expiry, q.strikeE18, q.payoutUsdc,
+            q.premiumUsdc, reserve, q.optionType, Outcome.Unresolved, false);
+        emit TicketBought(ticketId, msg.sender, q.marketId, q.expiry, q.strikeE18, q.payoutUsdc, q.premiumUsdc, q.optionType);
     }
 
     /// Anyone can resolve a ticket once its signed expiry result has been published.
@@ -184,21 +184,21 @@ contract BellOptionsBook is EIP712, Ownable2Step {
         uint256 liability;
         if (settlement == t.strikeE18) {
             outcome = Outcome.Tie;
-            liability = t.premiumUsdg;
+            liability = t.premiumUsdc;
         } else if ((t.optionType == OptionType.Call && settlement > t.strikeE18)
             || (t.optionType == OptionType.Put && settlement < t.strikeE18)) {
             outcome = Outcome.Win;
-            liability = t.payoutUsdg;
+            liability = t.payoutUsdc;
         } else {
             outcome = Outcome.Loss;
         }
         t.outcome = outcome;
-        counter.settleOptionPayout(t.reservedUsdg, liability);
+        counter.settleOptionPayout(t.reservedUsdc, liability);
         bytes32 series = settlementOracle.seriesKey(t.marketId, t.expiry);
-        marketExposureUsdg[t.marketId] -= t.payoutUsdg;
-        seriesExposureUsdg[series] -= t.payoutUsdg;
-        expiryExposureUsdg[t.expiry] -= t.payoutUsdg;
-        totalExposureUsdg -= t.payoutUsdg;
+        marketExposureUsdc[t.marketId] -= t.payoutUsdc;
+        seriesExposureUsdc[series] -= t.payoutUsdc;
+        expiryExposureUsdc[t.expiry] -= t.payoutUsdc;
+        totalExposureUsdc -= t.payoutUsdc;
         emit TicketResolved(ticketId, outcome, liability, settlement);
     }
 
@@ -206,7 +206,7 @@ contract BellOptionsBook is EIP712, Ownable2Step {
         Ticket storage t = tickets[ticketId];
         if (t.buyer != msg.sender || t.outcome == Outcome.Unresolved || t.claimed) revert NotClaimable();
         t.claimed = true;
-        uint256 amount = t.outcome == Outcome.Win ? t.payoutUsdg : t.outcome == Outcome.Tie ? t.premiumUsdg : 0;
+        uint256 amount = t.outcome == Outcome.Win ? t.payoutUsdc : t.outcome == Outcome.Tie ? t.premiumUsdc : 0;
         if (amount != 0) counter.payOptionPayout(msg.sender, amount);
         emit TicketClaimed(ticketId, msg.sender, amount);
     }

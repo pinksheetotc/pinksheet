@@ -44,8 +44,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "amount_usdg": {
-          "name": "amount_usdg",
+        "amount_usdc": {
+          "name": "amount_usdc",
           "type": "numeric(78, 0)",
           "primaryKey": false,
           "notNull": true
@@ -117,8 +117,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "nav_usdg": {
-          "name": "nav_usdg",
+        "nav_usdc": {
+          "name": "nav_usdc",
           "type": "numeric(78, 0)",
           "primaryKey": false,
           "notNull": true
@@ -356,8 +356,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "margin_usdg": {
-          "name": "margin_usdg",
+        "margin_usdc": {
+          "name": "margin_usdc",
           "type": "numeric(78, 0)",
           "primaryKey": false,
           "notNull": true
@@ -589,14 +589,14 @@
           "primaryKey": false,
           "notNull": true
         },
-        "fee_usdg": {
-          "name": "fee_usdg",
+        "fee_usdc": {
+          "name": "fee_usdc",
           "type": "numeric(78, 0)",
           "primaryKey": false,
           "notNull": true
         },
-        "realized_pnl_usdg": {
-          "name": "realized_pnl_usdg",
+        "realized_pnl_usdc": {
+          "name": "realized_pnl_usdc",
           "type": "numeric(78, 0)",
           "primaryKey": false,
           "notNull": true

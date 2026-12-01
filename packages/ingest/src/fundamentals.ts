@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { FundamentalsRow, QuoteRow } from '@plankton/core';
+import type { FundamentalsRow, QuoteRow } from '@pinksheetsotc/core';
 
 // Robinhood's public, key-free stock endpoints (the ones its own website reads): fundamentals for market cap and average
 // volume, quotes for the previous close and its date. Both answer lists, so a batch of tickers is one request each.

@@ -20,7 +20,7 @@ import {
 } from "../src/interfaces/Interfaces.sol";
 import {MarketConfig, MarketState, Position, SessionProfile} from "../src/ExchangeTypes.sol";
 import {ExchangeMath as M} from "../src/ExchangeMath.sol";
-import {MockUSDG, MockFeed} from "./mocks/Mocks.sol";
+import {MockUSDC, MockFeed} from "./mocks/Mocks.sol";
 
 /// Deploys the whole system on a clean local chain: one market ($100 token), a $100,000 Counter, one trader.
 abstract contract Base is Test {
@@ -36,7 +36,7 @@ abstract contract Base is Test {
     address internal keeper = makeAddr("keeper");
     address internal trader;
 
-    MockUSDG internal usdg;
+    MockUSDC internal usdc;
     MockFeed internal feed;
     MarkOracle internal oracle;
     CounterVault internal vault;
@@ -54,13 +54,13 @@ abstract contract Base is Test {
     uint64 internal nonce;
 
     bytes32 private constant QUOTE_TYPEHASH = keccak256(
-        "TradeQuote(bytes32 marketId,address trader,int256 sizeDeltaE18,uint256 execPriceE18,uint256 feeUsdg,uint64 maxLeverageE18,uint64 markSequence,uint64 nonce,uint64 expiry)"
+        "TradeQuote(bytes32 marketId,address trader,int256 sizeDeltaE18,uint256 execPriceE18,uint256 feeUsdc,uint64 maxLeverageE18,uint64 markSequence,uint64 nonce,uint64 expiry)"
     );
 
     function setUp() public virtual {
         vm.warp(1_700_000_000);
         trader = vm.addr(PK_TRADER);
-        usdg = new MockUSDG();
+        usdc = new MockUSDC();
         feed = new MockFeed();
 
         address[] memory markSigners = new address[](2);
@@ -71,15 +71,15 @@ abstract contract Base is Test {
         vault = CounterVault(
             address(
                 new ERC1967Proxy(
-                    address(new CounterVault()), abi.encodeCall(CounterVault.initialize, (IERC20(address(usdg)), owner))
+                    address(new CounterVault()), abi.encodeCall(CounterVault.initialize, (IERC20(address(usdc)), owner))
                 )
             )
         );
-        backstop = new BackstopFund(IERC20(address(usdg)), owner);
-        firstLoss = new FirstLossTranche(IERC20(address(usdg)), owner);
+        backstop = new BackstopFund(IERC20(address(usdc)), owner);
+        firstLoss = new FirstLossTranche(IERC20(address(usdc)), owner);
         desk = new PayoutDesk(owner);
         router = new FeeRouter(
-            IERC20(address(usdg)),
+            IERC20(address(usdc)),
             ICounterVault(address(vault)),
             IBackstopFund(address(backstop)),
             address(firstLoss),
@@ -91,7 +91,7 @@ abstract contract Base is Test {
         address[] memory quoteSigners = new address[](1);
         quoteSigners[0] = vm.addr(PK_QUOTE);
         Exchange.Deps memory deps = Exchange.Deps({
-            usdg: IERC20(address(usdg)),
+            usdc: IERC20(address(usdc)),
             oracle: IMarkOracle(address(oracle)),
             vault: ICounterVault(address(vault)),
             backstop: IBackstopFund(address(backstop)),
@@ -120,18 +120,18 @@ abstract contract Base is Test {
 
         // Counter funded with $100,000 through the real two-step flow.
         setPrice(PRICE);
-        usdg.mint(lp, 100_000e6);
+        usdc.mint(lp, 100_000e6);
         vm.startPrank(lp);
-        usdg.approve(address(vault), type(uint256).max);
+        usdc.approve(address(vault), type(uint256).max);
         vault.requestDeposit(100_000e6);
         vm.stopPrank();
         skip(5);
         setPrice(PRICE);
         vault.settle(10);
 
-        usdg.mint(trader, 1_000_000e6);
+        usdc.mint(trader, 1_000_000e6);
         vm.prank(trader);
-        usdg.approve(address(exchange), type(uint256).max);
+        usdc.approve(address(exchange), type(uint256).max);
     }
 
     // ------------------------------------------------------------------ settings (override to change a test's market)
@@ -159,7 +159,7 @@ abstract contract Base is Test {
         c.netSkewBpsOfV = 400;
         c.grossOiBpsOfV = 1_200;
         c.positionBpsOfV = 100;
-        c.absOiCapUsdg = 0;
+        c.absOiCapUsdc = 0;
         c.skewScaleE18 = uint256(4_000e6) * 1e12 * 10_000 / 150; // net-skew cap ($4,000) -> ~0.75% impact at the cap
         c.feeBps = 8;
         c.borrowBaseBpsPerHour = 2;
@@ -226,7 +226,7 @@ abstract contract Base is Test {
     }
 
     function cash() internal view returns (uint256) {
-        return vault.cashUsdg();
+        return vault.cashUsdc();
     }
 
     function nextBlock() internal {
@@ -278,7 +278,7 @@ abstract contract Base is Test {
             trader: who,
             sizeDeltaE18: size,
             execPriceE18: exec,
-            feeUsdg: M.notional(M.abs(size), exec) * 8 / 10_000,
+            feeUsdc: M.notional(M.abs(size), exec) * 8 / 10_000,
             maxLeverageE18: lev == 0 ? 3e18 : lev,
             markSequence: mk.sequence,
             nonce: ++nonce,
@@ -294,7 +294,7 @@ abstract contract Base is Test {
                 q.trader,
                 q.sizeDeltaE18,
                 q.execPriceE18,
-                q.feeUsdg,
+                q.feeUsdc,
                 q.maxLeverageE18,
                 q.markSequence,
                 q.nonce,
@@ -304,7 +304,7 @@ abstract contract Base is Test {
         bytes32 domain = keccak256(
             abi.encode(
                 keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
-                keccak256("PlanktonExchange"),
+                keccak256("PinksheetsExchange"),
                 keccak256("1"),
                 block.chainid,
                 address(exchange)
@@ -314,14 +314,14 @@ abstract contract Base is Test {
         return abi.encodePacked(r, s, v);
     }
 
-    /// Opens a position for `who`: signed quote, deposit, execute. Size in tokens (E18), margin in USDG.
+    /// Opens a position for `who`: signed quote, deposit, execute. Size in tokens (E18), margin in USDC.
     function open(address who, int256 size, uint128 margin) internal returns (Exchange.TradeQuote memory q) {
         q = quoteFor(who, size, 0);
         bytes memory sig = quoteSig(q);
-        usdg.mint(who, margin + q.feeUsdg);
+        usdc.mint(who, margin + q.feeUsdc);
         vm.startPrank(who);
-        usdg.approve(address(exchange), type(uint256).max);
-        exchange.deposit(margin + q.feeUsdg);
+        usdc.approve(address(exchange), type(uint256).max);
+        exchange.deposit(margin + q.feeUsdc);
         exchange.execute(q, sig, margin);
         vm.stopPrank();
     }

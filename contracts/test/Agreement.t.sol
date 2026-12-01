@@ -81,7 +81,7 @@ contract AgreementTest is Test {
         uint256 n = _n("fee");
         assertGt(n, 5);
         for (uint256 i; i < n; ++i) {
-            // The contract takes fee = notional * feeBps / 10,000, the same as the backend's tradeFeeUsdg.
+            // The contract takes fee = notional * feeBps / 10,000, the same as the backend's tradeFeeUsdc.
             assertEq(
                 _u("fee", i, "notional") * _u("fee", i, "bps") / 10_000,
                 _u("fee", i, "expected"),
@@ -94,7 +94,7 @@ contract AgreementTest is Test {
         uint256 n = _n("skewScale");
         assertEq(n, 4);
         for (uint256 i; i < n; ++i) {
-            // Same formula as ConfigureMarkets and Base: cap (USDG) -> E18, x 10,000, / (2 x 75 bp).
+            // Same formula as ConfigureMarkets and Base: cap (USDC) -> E18, x 10,000, / (2 x 75 bp).
             assertEq(_u("skewScale", i, "cap") * 1e12 * 10_000 / 150, _u("skewScale", i, "expected"));
         }
     }

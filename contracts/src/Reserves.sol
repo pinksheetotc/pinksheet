@@ -6,12 +6,12 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {Ownable, Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {IBackstopFund, IFirstLossTranche, ICounterVault} from "./interfaces/Interfaces.sol";
 
-/// @notice Shared base: a pot of USDG the Exchange can draw on, and only ever send to the Counter vault.
-/// The owner has no function that moves these funds. Anyone can top the pot up by transferring USDG in.
+/// @notice Shared base: a pot of USDC the Exchange can draw on, and only ever send to the Counter vault.
+/// The owner has no function that moves these funds. Anyone can top the pot up by transferring USDC in.
 abstract contract LossReserve is Ownable2Step {
     using SafeERC20 for IERC20;
 
-    IERC20 public immutable usdg;
+    IERC20 public immutable usdc;
     address public exchange;
     ICounterVault public vault;
 
@@ -21,8 +21,8 @@ abstract contract LossReserve is Ownable2Step {
     error NotExchange();
     error ZeroAddress();
 
-    constructor(IERC20 usdg_, address owner_) Ownable(owner_) {
-        usdg = usdg_;
+    constructor(IERC20 usdc_, address owner_) Ownable(owner_) {
+        usdc = usdc_;
     }
 
     /// One-time wiring, because the Exchange and the reserves are deployed before they can point at each other.
@@ -40,9 +40,9 @@ abstract contract LossReserve is Ownable2Step {
     }
 
     function _sendToVault(uint256 amount) internal returns (uint256 sent) {
-        uint256 bal = usdg.balanceOf(address(this));
+        uint256 bal = usdc.balanceOf(address(this));
         sent = amount < bal ? amount : bal;
-        if (sent > 0) usdg.safeTransfer(address(vault), sent);
+        if (sent > 0) usdc.safeTransfer(address(vault), sent);
     }
 }
 
@@ -52,15 +52,15 @@ contract BackstopFund is IBackstopFund, LossReserve {
 
     event Covered(bytes32 indexed marketId, uint256 requested, uint256 covered);
 
-    constructor(IERC20 usdg_, address owner_) LossReserve(usdg_, owner_) {}
+    constructor(IERC20 usdc_, address owner_) LossReserve(usdc_, owner_) {}
 
-    function cover(bytes32 marketId, uint256 amountUsdg) external onlyExchange returns (uint256 covered) {
-        covered = _sendToVault(amountUsdg);
-        emit Covered(marketId, amountUsdg, covered);
+    function cover(bytes32 marketId, uint256 amountUsdc) external onlyExchange returns (uint256 covered) {
+        covered = _sendToVault(amountUsdc);
+        emit Covered(marketId, amountUsdc, covered);
     }
 
-    function targetUsdg() external view returns (uint256) {
-        return vault.navUsdg() * TARGET_BPS / 10_000;
+    function targetUsdc() external view returns (uint256) {
+        return vault.navUsdc() * TARGET_BPS / 10_000;
     }
 }
 
@@ -68,10 +68,10 @@ contract BackstopFund is IBackstopFund, LossReserve {
 contract FirstLossTranche is IFirstLossTranche, LossReserve {
     event Absorbed(uint256 requested, uint256 absorbed);
 
-    constructor(IERC20 usdg_, address owner_) LossReserve(usdg_, owner_) {}
+    constructor(IERC20 usdc_, address owner_) LossReserve(usdc_, owner_) {}
 
-    function absorb(uint256 amountUsdg) external onlyExchange returns (uint256 absorbed) {
-        absorbed = _sendToVault(amountUsdg);
-        emit Absorbed(amountUsdg, absorbed);
+    function absorb(uint256 amountUsdc) external onlyExchange returns (uint256 absorbed) {
+        absorbed = _sendToVault(amountUsdc);
+        emit Absorbed(amountUsdc, absorbed);
     }
 }

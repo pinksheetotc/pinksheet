@@ -3,14 +3,14 @@
 // rejected on-chain, or worse, accepted at the wrong price.   Run: bun run vectors
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { E18, closeSizeDeltaE18, notionalUsdg, skewFillPriceE18, skewScaleE18, tradeFeeUsdg, unrealizedPnlUsdg } from '@plankton/core';
+import { E18, closeSizeDeltaE18, notionalUsdc, skewFillPriceE18, skewScaleE18, tradeFeeUsdc, unrealizedPnlUsdc } from '@pinksheetsotc/core';
 
 const s = (v: bigint) => v.toString();
 const e18 = (n: number) => BigInt(Math.round(n * 1e6)) * 10n ** 12n; // n with 6 decimals of precision, in E18
-const usdg = (n: number) => BigInt(Math.round(n * 1e6));
+const usdc = (n: number) => BigInt(Math.round(n * 1e6));
 
 const marks = [e18(1), e18(7.77), e18(100), e18(344.9076), e18(12_345.678)];
-const caps = [usdg(2_000), usdg(4_000), usdg(10_000), usdg(50_000)];
+const caps = [usdc(2_000), usdc(4_000), usdc(10_000), usdc(50_000)];
 const skews = [e18(-5_000), e18(-1_234.5), 0n, e18(333), e18(4_000)];
 
 const skewFill = [];
@@ -27,7 +27,7 @@ for (const mark of marks) {
 
 const notional = [];
 for (const size of [1n, 123_456_789n, 10n ** 17n, 5n * E18, 37_500_000_000_000_000_000n]) {
-  for (const price of marks) notional.push({ size: s(size), price: s(price), expected: s(notionalUsdg(size, price)) });
+  for (const price of marks) notional.push({ size: s(size), price: s(price), expected: s(notionalUsdc(size, price)) });
 }
 
 const pnl = [];
@@ -36,7 +36,7 @@ for (const size of [10n ** 17n, 5n * E18, 37_500_000_000_000_000_000n]) {
     for (const price of [e18(61.5), e18(100), e18(101.337), e18(344.9076), e18(500)]) {
       for (const long of [true, false]) {
         const signed = long ? size : -size;
-        pnl.push({ long, size: s(size), entry: s(entry), price: s(price), expected: s(unrealizedPnlUsdg({ sizeE18: signed, entryE18: entry, marginUsdg: 0n }, price)) });
+        pnl.push({ long, size: s(size), entry: s(entry), price: s(price), expected: s(unrealizedPnlUsdc({ sizeE18: signed, entryE18: entry, marginUsdc: 0n }, price)) });
       }
     }
   }
@@ -48,7 +48,7 @@ for (const size of [5n * E18, -5n * E18, 7n, -123_456_789_012_345_678n]) {
 }
 
 const fee = [];
-for (const n of [1n, 999_999n, 500_000_000n, 123_456_789_012n]) for (const bps of [8, 12, 100]) fee.push({ notional: s(n), bps, expected: s(tradeFeeUsdg(n, bps)) });
+for (const n of [1n, 999_999n, 500_000_000n, 123_456_789_012n]) for (const bps of [8, 12, 100]) fee.push({ notional: s(n), bps, expected: s(tradeFeeUsdc(n, bps)) });
 
 const skewScale = caps.map((cap) => ({ cap: s(cap), expected: s(skewScaleE18(cap)) }));
 

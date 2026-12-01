@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { z } from 'zod';
 import { handleMcp, inputSchema, RPC, tool, type McpTool, type RpcResponse } from '../src/mcp.ts';
-import { planktonTools } from '../src/mcp-tools.ts';
+import { pinksheetsTools } from '../src/mcp-tools.ts';
 
-const INFO = { name: 'plankton', title: 'Plankton market data', version: '1.0.0', instructions: 'read only' };
+const INFO = { name: 'pinksheetsotc', title: 'PinksheetsOTC market data', version: '1.0.0', instructions: 'read only' };
 const echo = tool({
   name: 'echo',
   title: 'Echo',
@@ -19,7 +19,7 @@ describe('MCP server', () => {
     const r = await call({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 't', version: '1' } } });
     expect(r.result.protocolVersion).toBe('2025-03-26');
     expect(r.result.capabilities).toEqual({ tools: { listChanged: false } });
-    expect(r.result.serverInfo).toEqual({ name: 'plankton', title: 'Plankton market data', version: '1.0.0' });
+    expect(r.result.serverInfo).toEqual({ name: 'pinksheetsotc', title: 'PinksheetsOTC market data', version: '1.0.0' });
   });
 
   test('an unknown protocol version gets the newest one we speak', async () => {
@@ -83,7 +83,7 @@ describe('MCP server', () => {
   });
 });
 
-describe('Plankton tools', () => {
+describe('PinksheetsOTC tools', () => {
   const calls: string[] = [];
   const get = async (path: string): Promise<any> => {
     calls.push(path);
@@ -101,14 +101,14 @@ describe('Plankton tools', () => {
       return { updatedAt: 'now', halts: [{ symbol: 'RCAT', state: 'resumed', listed: true }, { symbol: 'EDBL', state: 'halted', listed: false }] };
     }
     if (path.startsWith('/v1/quote/preview')) {
-      return { ok: true, execPriceE18: '3500000000000000000', markE18: '3490000000000000000', liquidationE18: null, feeUsdg: '600000', notionalUsdg: '750000000', maxLeverageE18: '3000000000000000000' };
+      return { ok: true, execPriceE18: '3500000000000000000', markE18: '3490000000000000000', liquidationE18: null, feeUsdc: '600000', notionalUsdc: '750000000', maxLeverageE18: '3000000000000000000' };
     }
     if (path === '/v1/markets') {
-      return [{ symbol: 'RCAT', class: 'small', markFeedUp: true, mark: { status: 'open', priceE18: '3525000000000000000', confidenceBps: 12 }, trading: { opensAllowed: true, maxLeverage: 3, positionCapUsdg: '1000000000', longRoomUsdg: '5000000', shortRoomUsdg: '0' } }];
+      return [{ symbol: 'RCAT', class: 'small', markFeedUp: true, mark: { status: 'open', priceE18: '3525000000000000000', confidenceBps: 12 }, trading: { opensAllowed: true, maxLeverage: 3, positionCapUsdc: '1000000000', longRoomUsdc: '5000000', shortRoomUsdc: '0' } }];
     }
     return { path };
   };
-  const tools = planktonTools(get);
+  const tools = pinksheetsTools(get);
   const run = (name: string, args: unknown) => call({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, tools);
 
   test('every tool has a unique snake_case name and an object schema', async () => {
@@ -137,14 +137,14 @@ describe('Plankton tools', () => {
   });
 
   test('a trade preview is sent in API units and answered with plain decimals', async () => {
-    const r = await run('preview_trade', { market: 'rcat', side: 'long', margin_usdg: 250, leverage: 3 });
-    expect(calls.at(-1)).toBe('/v1/quote/preview?market=RCAT&side=long&marginUsdg=250000000&leverage=3');
+    const r = await run('preview_trade', { market: 'rcat', side: 'long', margin_usdc: 250, leverage: 3 });
+    expect(calls.at(-1)).toBe('/v1/quote/preview?market=RCAT&side=long&marginUsdc=250000000&leverage=3');
     expect(r.result.structuredContent).toMatchObject({ execPrice: 3.5, mark: 3.49, fee: 0.6, notional: 750, maxLeverage: 3, liquidationPrice: null });
   });
 
-  test('markets come back with decimal prices and USDG limits', async () => {
+  test('markets come back with decimal prices and USDC limits', async () => {
     const r = await run('list_markets', {});
-    expect(r.result.structuredContent.markets[0]).toMatchObject({ symbol: 'RCAT', status: 'open', price: 3.525, limits: { maxLeverage: 3, positionCapUsdg: 1000, longRoomUsdg: 5, shortRoomUsdg: 0 } });
+    expect(r.result.structuredContent.markets[0]).toMatchObject({ symbol: 'RCAT', status: 'open', price: 3.525, limits: { maxLeverage: 3, positionCapUsdc: 1000, longRoomUsdc: 5, shortRoomUsdc: 0 } });
   });
 
   test('symbols and addresses are checked before any request', async () => {

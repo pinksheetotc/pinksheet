@@ -1,5 +1,5 @@
 import { formatUnits, type Hex } from 'viem';
-import { eq, telegramLinks, type Db } from '@plankton/db';
+import { eq, telegramLinks, type Db } from '@pinksheetsotc/db';
 
 const EXPLORER = 'https://robinhoodchain.blockscout.com';
 const KIND: Record<number, string> = { 0: 'Limit order', 1: 'Stop order', 2: 'Take-profit', 3: 'Stop-loss', 4: 'Market order' };

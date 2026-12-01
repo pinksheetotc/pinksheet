@@ -6,8 +6,7 @@ on:
   pull_request:
 
 jobs:
-  typescript:
-    if: github.repository == 'PlanktonOTC/plankton'
+  backend:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,15 +15,21 @@ jobs:
       - run: bun run typecheck
       - run: bun run test
 
-  web:
-    if: github.repository == 'PlanktonOTC/plankton'
+  contracts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge build
+      - run: forge test
+
+  frontend:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
       - run: bun install --frozen-lockfile
-      - run: bun run test:web
       - run: bun run build:web

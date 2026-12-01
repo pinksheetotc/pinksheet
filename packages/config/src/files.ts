@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { z } from 'zod';
-import { buildCalendar, calendarHorizonDays, RUNGS, type Calendar, type CalendarDay, type MarketData, type Rung } from '@plankton/core';
+import { buildCalendar, calendarHorizonDays, RUNGS, type Calendar, type CalendarDay, type MarketData, type Rung } from '@pinksheetsotc/core';
 
 const CONFIG_DIR = resolve(import.meta.dir, '../../../config');
 const readJson = (name: string): unknown => JSON.parse(readFileSync(resolve(CONFIG_DIR, name), 'utf8'));
@@ -10,7 +10,7 @@ const address = z.string().regex(/^0x[0-9a-fA-F]{40}$/, 'expected a 0x address')
 const typedAddress = address.transform((v) => v as `0x${string}`);
 
 const deploymentFile = z.object({
-  usdg: typedAddress,
+  usdc: typedAddress,
   oracle: typedAddress,
   exchange: typedAddress,
   vault: typedAddress,
@@ -33,8 +33,8 @@ const deploymentFile = z.object({
 /** Contract addresses, written by the deploy. One address book, no version picker. */
 export function loadDeployment() {
   // DEPLOYMENT_FILE points a private test chain at its own address book (deployments/local.json), so test addresses can
-  // never overwrite the real deployments/4663.json. Unset, it is the real one.
-  const file = process.env.DEPLOYMENT_FILE || 'deployments/4663.json';
+  // never overwrite the real deployments/99901.json. Unset, it is the real one.
+  const file = process.env.DEPLOYMENT_FILE || 'deployments/99901.json';
   try {
     return deploymentFile.parse(readJson('../' + file));
   } catch (err) {

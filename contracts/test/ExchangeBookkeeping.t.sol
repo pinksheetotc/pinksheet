@@ -24,10 +24,10 @@ contract ExchangeBookkeepingTest is Base {
     function _tryOpen(address who, int256 size, uint128 margin) internal {
         Exchange.TradeQuote memory q = quoteFor(who, size, 0);
         bytes memory qs = quoteSig(q);
-        usdg.mint(who, margin + q.feeUsdg);
+        usdc.mint(who, margin + q.feeUsdc);
         vm.startPrank(who);
-        usdg.approve(address(exchange), type(uint256).max);
-        exchange.deposit(margin + q.feeUsdg);
+        usdc.approve(address(exchange), type(uint256).max);
+        exchange.deposit(margin + q.feeUsdc);
         try exchange.execute(q, qs, margin) {} catch {}
         vm.stopPrank();
     }
@@ -60,7 +60,7 @@ contract ExchangeBookkeepingTest is Base {
         uint256 dust = 3 * (stepsDone + 1); // a unit or so of rounding per trade
         assertApproxEqAbs(longOI, longSum, dust, "long open interest matches the positions");
         assertApproxEqAbs(shortOI, shortSum, dust, "short open interest matches the positions");
-        assertEq(usdg.balanceOf(address(exchange)), owed, "exchange holds exactly collateral plus margins");
+        assertEq(usdc.balanceOf(address(exchange)), owed, "exchange holds exactly collateral plus margins");
         uint256 net = longOI > shortOI ? longOI - shortOI : shortOI - longOI;
         assertEq(exchange.totalAbsNet(), net, "net exposure total matches");
     }

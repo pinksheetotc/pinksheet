@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { borrowRates } from '../src/quote.ts';
 
-const base = { nav: 10_000n, baseBps: 4n, netSkewBpsOfV: 2_000n, grossOiBpsOfV: 5_000n, absOiCapUsdg: 0n };
+const base = { nav: 10_000n, baseBps: 4n, netSkewBpsOfV: 2_000n, grossOiBpsOfV: 5_000n, absOiCapUsdc: 0n };
 
 describe('borrowRates', () => {
   test('charges the dominant side by the squared net-skew ratio', () => {

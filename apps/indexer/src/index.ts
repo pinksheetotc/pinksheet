@@ -1,8 +1,8 @@
 import pino from 'pino';
 import { parseAbi, parseEventLogs, type Log } from 'viem';
-import { loadDeployment, loadEnv, requireDatabaseUrl } from '@plankton/config';
-import { blockAtOrAfter, createChainClient, exchangeAbi, readRangeSplitting, vaultAbi } from '@plankton/chain';
-import { and, counterActivity, counterNavSnapshots, createDb, desc, eq, indexerCursor, lte, orders, positions, sql, trades } from '@plankton/db';
+import { loadDeployment, loadEnv, requireDatabaseUrl } from '@pinksheetsotc/config';
+import { blockAtOrAfter, createChainClient, exchangeAbi, readRangeSplitting, vaultAbi } from '@pinksheetsotc/chain';
+import { and, counterActivity, counterNavSnapshots, createDb, desc, eq, indexerCursor, lte, orders, positions, sql, trades } from '@pinksheetsotc/db';
 
 // Copies Exchange events into Postgres: positions (current state), trades (history) and order cancels.
 // The chain stays the source of truth: wipe the tables and set the cursor back to replay from the deploy block.
@@ -39,7 +39,7 @@ const getLogs = (fromBlock: bigint, toBlock: bigint): Promise<Log[]> =>
 const getFeeRouterLogs = (fromBlock: bigint, toBlock: bigint): Promise<Log[]> =>
   readRangeSplitting(fromBlock, toBlock, (a, b) => client.getLogs({ address: dep.feeRouter, fromBlock: a, toBlock: b }));
 
-async function recordActivity(event: Log, kind: string, amountUsdg: bigint, marketId: string | null, details: Record<string, string>) {
+async function recordActivity(event: Log, kind: string, amountUsdc: bigint, marketId: string | null, details: Record<string, string>) {
   const block = event.blockNumber!;
   await db.insert(counterActivity).values({
     txHash: event.transactionHash!,
@@ -48,7 +48,7 @@ async function recordActivity(event: Log, kind: string, amountUsdg: bigint, mark
     at: await blockTime(block),
     kind,
     marketId,
-    amountUsdg: amountUsdg.toString(),
+    amountUsdc: amountUsdc.toString(),
     details,
   }).onConflictDoNothing();
 }
@@ -71,8 +71,8 @@ async function handle(logs: Log[]): Promise<void> {
             marketId: a.marketId.toLowerCase(),
             sizeDeltaE18: a.sizeDeltaE18.toString(),
             priceE18: a.priceE18.toString(),
-            feeUsdg: a.feeUsdg.toString(),
-            realizedPnlUsdg: a.realizedPnlUsdg.toString(),
+            feeUsdc: a.feeUsdc.toString(),
+            realizedPnlUsdc: a.realizedPnlUsdc.toString(),
             path: a.path,
           })
           .onConflictDoNothing();
@@ -92,13 +92,13 @@ async function handle(logs: Log[]): Promise<void> {
               marketId,
               sizeE18: a.sizeE18.toString(),
               entryE18: a.entryE18.toString(),
-              marginUsdg: a.marginUsdg.toString(),
+              marginUsdc: a.marginUsdc.toString(),
               openedAt: await blockTime(block),
               updatedBlock: block,
             })
             .onConflictDoUpdate({
               target: [positions.trader, positions.marketId],
-              set: { sizeE18: a.sizeE18.toString(), entryE18: a.entryE18.toString(), marginUsdg: a.marginUsdg.toString(), updatedBlock: block },
+              set: { sizeE18: a.sizeE18.toString(), entryE18: a.entryE18.toString(), marginUsdc: a.marginUsdc.toString(), updatedBlock: block },
               setWhere: lte(positions.updatedBlock, block),
             });
         }
@@ -134,8 +134,8 @@ async function handleFeeRouter(logs: Log[]): Promise<void> {
 
 async function handleExchangeActivity(logs: Log[]): Promise<void> {
   for (const event of parseEventLogs({ abi: exchangeAbi, logs })) {
-    if (event.eventName === 'BadDebt') await recordActivity(event, 'bad_debt', event.args.amountUsdg, event.args.marketId.toLowerCase(), {});
-    if (event.eventName === 'BadDebtCovered') await recordActivity(event, 'bad_debt_covered', event.args.amountUsdg, event.args.marketId.toLowerCase(), {});
+    if (event.eventName === 'BadDebt') await recordActivity(event, 'bad_debt', event.args.amountUsdc, event.args.marketId.toLowerCase(), {});
+    if (event.eventName === 'BadDebtCovered') await recordActivity(event, 'bad_debt_covered', event.args.amountUsdc, event.args.marketId.toLowerCase(), {});
   }
 }
 
@@ -193,11 +193,11 @@ async function saveCounterSnapshot(blockNumber: bigint): Promise<void> {
   const block = await client.getBlock({ blockNumber });
   const hour = block.timestamp / 3_600n;
   if (lastSnapshotHour !== null && hour <= lastSnapshotHour) return;
-  const [navUsdg, navPerShareE18, totalShares] = await client.multicall({
+  const [navUsdc, navPerShareE18, totalShares] = await client.multicall({
     allowFailure: false,
     blockNumber,
     contracts: [
-      { address: dep.vault, abi: vaultAbi, functionName: 'navUsdg' },
+      { address: dep.vault, abi: vaultAbi, functionName: 'navUsdc' },
       { address: dep.vault, abi: vaultAbi, functionName: 'navPerShareE18' },
       { address: dep.vault, abi: vaultAbi, functionName: 'totalSupply' },
     ],
@@ -206,12 +206,12 @@ async function saveCounterSnapshot(blockNumber: bigint): Promise<void> {
     hour,
     block: blockNumber,
     at: new Date(Number(block.timestamp) * 1_000),
-    navUsdg: navUsdg.toString(),
+    navUsdc: navUsdc.toString(),
     navPerShareE18: navPerShareE18.toString(),
     totalShares: totalShares.toString(),
   }).onConflictDoUpdate({
     target: counterNavSnapshots.hour,
-    set: { block: blockNumber, at: new Date(Number(block.timestamp) * 1_000), navUsdg: navUsdg.toString(), navPerShareE18: navPerShareE18.toString(), totalShares: totalShares.toString() },
+    set: { block: blockNumber, at: new Date(Number(block.timestamp) * 1_000), navUsdc: navUsdc.toString(), navPerShareE18: navPerShareE18.toString(), totalShares: totalShares.toString() },
   });
   lastSnapshotHour = hour;
 }

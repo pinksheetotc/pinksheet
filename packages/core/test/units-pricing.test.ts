@@ -7,14 +7,14 @@ import {
   diffBps,
   dispersionBps,
   formatE18,
-  formatUsdg,
+  formatUsdc,
   median,
   mulDiv,
   multiplierContinuous,
-  notionalUsdg,
+  notionalUsdc,
   parseE18,
   parseUnits,
-  parseUsdg,
+  parseUsdc,
   rhMid,
   sizeFromNotionalE18,
   type Observation,
@@ -33,8 +33,8 @@ describe('units', () => {
   test('decimal strings round-trip without losing precision', () => {
     expect(parseE18('344.6')).toBe(344_600_000_000_000_000_000n);
     expect(formatE18(parseE18('344.795071189052453446'), 18)).toBe('344.795071189052453446');
-    expect(parseUsdg('1234.5')).toBe(1_234_500_000n);
-    expect(formatUsdg(1_234_500_000n, 2)).toBe('1234.50');
+    expect(parseUsdc('1234.5')).toBe(1_234_500_000n);
+    expect(formatUsdc(1_234_500_000n, 2)).toBe('1234.50');
     expect(parseUnits('-1.5', 6)).toBe(-1_500_000n);
     expect(formatUnits6(-1_500_000n)).toBe('-1.500000');
   });
@@ -44,9 +44,9 @@ describe('units', () => {
     expect(() => parseE18('1e5')).toThrow();
   });
 
-  test('notional of 5 tokens at $100 is $500, in USDG units', () => {
-    expect(notionalUsdg(5n * E18, 100n * E18)).toBe(500_000_000n);
-    expect(notionalUsdg(-5n * E18, 100n * E18)).toBe(500_000_000n);
+  test('notional of 5 tokens at $100 is $500, in USDC units', () => {
+    expect(notionalUsdc(5n * E18, 100n * E18)).toBe(500_000_000n);
+    expect(notionalUsdc(-5n * E18, 100n * E18)).toBe(500_000_000n);
   });
 
   test('size from notional is the inverse of notional', () => {

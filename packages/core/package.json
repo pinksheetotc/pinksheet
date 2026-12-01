@@ -1,5 +1,5 @@
 {
-  "name": "@plankton/core",
+  "name": "@pinksheetsotc/core",
   "private": true,
   "type": "module",
   "exports": { ".": "./src/index.ts" }

@@ -1,7 +1,7 @@
-import { BPS, abs, bpsOf, diffBps, notionalUsdg as notionalOf, usdgToE18 } from './units.ts';
+import { BPS, abs, bpsOf, diffBps, notionalUsdc as notionalOf, usdcToE18 } from './units.ts';
 import { MarketState, Status, type MarketClass } from './types.ts';
 import { OPEN_GUARD_EXTRA_SPREAD_BPS, type SessionProfileCfg } from './sessions.ts';
-import { capacity, netOf, skewFillPriceE18, tradeFeeUsdg, type MarketCaps, type OpenInterest } from './risk.ts';
+import { capacity, netOf, skewFillPriceE18, tradeFeeUsdc, type MarketCaps, type OpenInterest } from './risk.ts';
 
 export interface QuoteMarket {
   class: MarketClass;
@@ -14,12 +14,12 @@ export interface QuoteMarket {
   skewScaleE18: bigint;
   caps: MarketCaps;
   oi: OpenInterest;
-  /** Remaining all-markets net budget in USDG; undefined = not enforced here. */
-  globalNetRoomUsdg?: bigint;
+  /** Remaining all-markets net budget in USDC; undefined = not enforced here. */
+  globalNetRoomUsdc?: bigint;
   /** Leverage ceiling from the current Counter rung. */
   leverageCap: number;
-  /** Counter NAV in USDG; used for per-wallet limits. */
-  navUsdg: bigint;
+  /** Counter NAV in USDC; used for per-wallet limits. */
+  navUsdc: bigint;
   /** Counter is in deleverage mode: opens blocked. */
   deleveraging: boolean;
 }
@@ -36,9 +36,9 @@ export interface QuoteMark {
 export interface QuoteRequest {
   /** Signed size change in token units, E18. Positive = buy. */
   sizeDeltaE18: bigint;
-  marginUsdg: bigint;
-  /** Margin already in the position, USDG. Counts toward leverage when the trade adds to the same side. */
-  existingMarginUsdg?: bigint;
+  marginUsdc: bigint;
+  /** Margin already in the position, USDC. Counts toward leverage when the trade adds to the same side. */
+  existingMarginUsdc?: bigint;
   /** Current signed position size, E18 (0 when flat). */
   positionSizeE18: bigint;
   openGuard: boolean;
@@ -50,7 +50,7 @@ export interface QuoteRequest {
   openGuardPositionBpsOfV?: number;
   profile: SessionProfileCfg;
   /** Sum of the wallet's open notionals across markets, for per-wallet (weekend) limits. */
-  walletNotionalUsdg?: bigint;
+  walletNotionalUsdc?: bigint;
   maxMarkAgeSec?: number;
 }
 
@@ -74,8 +74,8 @@ export type QuoteResult =
   | {
       ok: true;
       execPriceE18: bigint;
-      feeUsdg: bigint;
-      notionalUsdg: bigint;
+      feeUsdc: bigint;
+      notionalUsdc: bigint;
       maxLeverageE18: bigint;
       reducing: boolean;
       spreadBps: number;
@@ -95,7 +95,7 @@ export function buildTradeQuote(m: QuoteMarket, mark: QuoteMark, r: QuoteRequest
   if (r.sizeDeltaE18 === 0n) return fail('zero_size', 'size must be non-zero');
   const reducing = isRiskReducing(r.positionSizeE18, r.sizeDeltaE18);
   const buy = r.sizeDeltaE18 > 0n;
-  const tradeNotionalUsdg = notionalOf(r.sizeDeltaE18, mark.priceE18);
+  const tradeNotionalUsdc = notionalOf(r.sizeDeltaE18, mark.priceE18);
 
   // Spread, exactly as the contract charges it: closes pay only the frozen spread, and only in a frozen, halted or
   // close-only market; opens pay the session profile's spread plus the open guard's.
@@ -114,7 +114,7 @@ export function buildTradeQuote(m: QuoteMarket, mark: QuoteMark, r: QuoteRequest
     if (mark.breaker) return fail('breaker_set', 'price breaker is set: opens are stopped');
     if (r.maxMarkAgeSec !== undefined && mark.ageSec > r.maxMarkAgeSec) return fail('stale_mark', 'mark is too old');
     if (mark.confidenceBps > m.maxConfidenceBps) return fail('low_confidence', 'mark confidence is too low for opens');
-    if (r.marginUsdg <= 0n) return fail('margin_required', 'margin is required to open');
+    if (r.marginUsdc <= 0n) return fail('margin_required', 'margin is required to open');
 
     const newSize = r.positionSizeE18 + r.sizeDeltaE18;
     const newNotional = notionalOf(newSize, mark.priceE18);
@@ -122,30 +122,30 @@ export function buildTradeQuote(m: QuoteMarket, mark: QuoteMark, r: QuoteRequest
     if (levCap <= 0) return fail('session_closed', 'no leverage available in this session');
     // Adding to the same side keeps the existing margin; a flip releases it and starts fresh.
     const sameSide = r.positionSizeE18 !== 0n && r.positionSizeE18 > 0n === r.sizeDeltaE18 > 0n;
-    const totalMargin = sameSide ? r.marginUsdg + (r.existingMarginUsdg ?? 0n) : r.marginUsdg;
+    const totalMargin = sameSide ? r.marginUsdc + (r.existingMarginUsdc ?? 0n) : r.marginUsdc;
     // leverage <= cap  <=>  notional * 1000 <= margin * cap * 1000 (3 decimal places of cap)
     if (newNotional * 1000n > totalMargin * BigInt(Math.round(levCap * 1000))) {
       return fail('leverage_exceeded', `max leverage is ${levCap}x`);
     }
 
-    let posCapUsdg = r.profile.perWallet ? bpsOf(m.navUsdg, r.profile.maxPositionBpsOfV) : min2(m.caps.positionUsdg, bpsOf(m.navUsdg, r.profile.maxPositionBpsOfV));
+    let posCapUsdc = r.profile.perWallet ? bpsOf(m.navUsdc, r.profile.maxPositionBpsOfV) : min2(m.caps.positionUsdc, bpsOf(m.navUsdc, r.profile.maxPositionBpsOfV));
     if (r.openGuard && r.openGuardPositionBpsOfV !== undefined && !r.profile.perWallet) {
-      posCapUsdg = min2(posCapUsdg, bpsOf(m.navUsdg, r.openGuardPositionBpsOfV));
+      posCapUsdc = min2(posCapUsdc, bpsOf(m.navUsdc, r.openGuardPositionBpsOfV));
     }
     if (r.profile.perWallet) {
-      if ((r.walletNotionalUsdg ?? 0n) + tradeNotionalUsdg > posCapUsdg) return fail('wallet_limit', 'weekend per-wallet allowance reached');
-    } else if (newNotional > posCapUsdg) {
+      if ((r.walletNotionalUsdc ?? 0n) + tradeNotionalUsdc > posCapUsdc) return fail('wallet_limit', 'weekend per-wallet allowance reached');
+    } else if (newNotional > posCapUsdc) {
       return fail('position_too_large', 'position exceeds the single-position cap');
     }
 
-    const room = capacity(m.oi, m.caps, m.globalNetRoomUsdg);
-    if (tradeNotionalUsdg > (buy ? room.longRoomUsdg : room.shortRoomUsdg)) {
+    const room = capacity(m.oi, m.caps, m.globalNetRoomUsdc);
+    if (tradeNotionalUsdc > (buy ? room.longRoomUsdc : room.shortRoomUsdc)) {
       return fail('no_capacity', 'market capacity is used up on this side');
     }
   }
 
-  const skewBefore = usdgToE18(netOf(m.oi));
-  const signedNotionalE18 = usdgToE18(tradeNotionalUsdg) * (buy ? 1n : -1n);
+  const skewBefore = usdcToE18(netOf(m.oi));
+  const signedNotionalE18 = usdcToE18(tradeNotionalUsdc) * (buy ? 1n : -1n);
   const base = skewFillPriceE18(mark.priceE18, skewBefore, skewBefore + signedNotionalE18, m.skewScaleE18);
   const execPriceE18 = (base * (BPS + BigInt(buy ? spreadBps : -spreadBps))) / BPS;
 
@@ -153,12 +153,12 @@ export function buildTradeQuote(m: QuoteMarket, mark: QuoteMark, r: QuoteRequest
   const bound = BigInt(m.maxExecDeviationBps + spreadBps);
   if (diffBps(execPriceE18, mark.priceE18) > bound) return fail('exec_deviation', 'execution price too far from mark');
 
-  const notionalUsdg = notionalOf(r.sizeDeltaE18, execPriceE18);
+  const notionalUsdc = notionalOf(r.sizeDeltaE18, execPriceE18);
   return {
     ok: true,
     execPriceE18,
-    feeUsdg: tradeFeeUsdg(notionalUsdg, m.feeBps),
-    notionalUsdg,
+    feeUsdc: tradeFeeUsdc(notionalUsdc, m.feeBps),
+    notionalUsdc,
     maxLeverageE18: BigInt(Math.round(Math.min(r.profile.leverage[m.class], m.leverageCap) * 1e6)) * 10n ** 12n,
     reducing,
     spreadBps,

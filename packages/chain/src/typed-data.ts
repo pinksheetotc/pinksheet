@@ -1,8 +1,8 @@
 import type { Address, Hex } from 'viem';
-import { ROBINHOOD_CHAIN_ID, USDG_ADDRESS } from './chain.ts';
+import { ELYSIUM_CHAIN_ID } from './chain.ts';
 
 // EIP-712 definitions. They must match the contracts exactly: Exchange.QUOTE_TYPEHASH / ORDER_TYPEHASH and
-// MarkOracle.ATTESTATION_TYPEHASH. USDG's domain is hardcoded because its eip712Domain() and version() revert.
+// MarkOracle.ATTESTATION_TYPEHASH.
 
 export const quoteTypes = {
   TradeQuote: [
@@ -10,7 +10,7 @@ export const quoteTypes = {
     { name: 'trader', type: 'address' },
     { name: 'sizeDeltaE18', type: 'int256' },
     { name: 'execPriceE18', type: 'uint256' },
-    { name: 'feeUsdg', type: 'uint256' },
+    { name: 'feeUsdc', type: 'uint256' },
     { name: 'maxLeverageE18', type: 'uint64' },
     { name: 'markSequence', type: 'uint64' },
     { name: 'nonce', type: 'uint64' },
@@ -29,7 +29,7 @@ export const orderTypes = {
     { name: 'triggerAbove', type: 'bool' },
     { name: 'reduceOnly', type: 'bool' },
     { name: 'maxSlippageBps', type: 'uint16' },
-    { name: 'marginUsdg', type: 'uint128' },
+    { name: 'marginUsdc', type: 'uint128' },
     { name: 'validAfter', type: 'uint64' },
     { name: 'expiry', type: 'uint64' },
     { name: 'nonce', type: 'uint64' },
@@ -56,8 +56,8 @@ export const bellQuoteTypes = {
     { name: 'expiry', type: 'uint64' },
     { name: 'strikeE18', type: 'uint256' },
     { name: 'optionType', type: 'uint8' },
-    { name: 'payoutUsdg', type: 'uint256' },
-    { name: 'premiumUsdg', type: 'uint256' },
+    { name: 'payoutUsdc', type: 'uint256' },
+    { name: 'premiumUsdc', type: 'uint256' },
     { name: 'markSequence', type: 'uint64' },
     { name: 'validUntil', type: 'uint64' },
     { name: 'nonce', type: 'uint256' },
@@ -98,36 +98,24 @@ export const bellSettlementTypes = {
   ],
 } as const;
 
-export const permitTypes = {
-  Permit: [
-    { name: 'owner', type: 'address' },
-    { name: 'spender', type: 'address' },
-    { name: 'value', type: 'uint256' },
-    { name: 'nonce', type: 'uint256' },
-    { name: 'deadline', type: 'uint256' },
-  ],
-} as const;
-
 export const exchangeDomain = (exchange: Address) =>
-  ({ name: 'PlanktonExchange', version: '1', chainId: ROBINHOOD_CHAIN_ID, verifyingContract: exchange }) as const;
+  ({ name: 'PinksheetsExchange', version: '1', chainId: ELYSIUM_CHAIN_ID, verifyingContract: exchange }) as const;
 
 export const markDomain = (oracle: Address) =>
-  ({ name: 'PlanktonMark', version: '1', chainId: ROBINHOOD_CHAIN_ID, verifyingContract: oracle }) as const;
+  ({ name: 'PinksheetsMark', version: '1', chainId: ELYSIUM_CHAIN_ID, verifyingContract: oracle }) as const;
 
 export const bellOptionsDomain = (book: Address) =>
-  ({ name: 'Plankton Bell Options', version: '1', chainId: ROBINHOOD_CHAIN_ID, verifyingContract: book }) as const;
+  ({ name: 'Pinksheets OTC Bell Options', version: '1', chainId: ELYSIUM_CHAIN_ID, verifyingContract: book }) as const;
 
 export const bellSettlementDomain = (oracle: Address) =>
-  ({ name: 'Plankton Bell Settlement', version: '1', chainId: ROBINHOOD_CHAIN_ID, verifyingContract: oracle }) as const;
-
-export const usdgDomain = { name: 'Global Dollar', version: '1', chainId: ROBINHOOD_CHAIN_ID, verifyingContract: USDG_ADDRESS } as const;
+  ({ name: 'Pinksheets OTC Bell Settlement', version: '1', chainId: ELYSIUM_CHAIN_ID, verifyingContract: oracle }) as const;
 
 export interface TradeQuoteMsg {
   marketId: Hex;
   trader: Address;
   sizeDeltaE18: bigint;
   execPriceE18: bigint;
-  feeUsdg: bigint;
+  feeUsdc: bigint;
   maxLeverageE18: bigint;
   markSequence: bigint;
   nonce: bigint;
@@ -144,7 +132,7 @@ export interface OrderMsg {
   triggerAbove: boolean;
   reduceOnly: boolean;
   maxSlippageBps: number;
-  marginUsdg: bigint;
+  marginUsdc: bigint;
   validAfter: bigint;
   expiry: bigint;
   nonce: bigint;
@@ -167,8 +155,8 @@ export interface BellQuoteMsg {
   expiry: bigint;
   strikeE18: bigint;
   optionType: number;
-  payoutUsdg: bigint;
-  premiumUsdg: bigint;
+  payoutUsdc: bigint;
+  premiumUsdc: bigint;
   markSequence: bigint;
   validUntil: bigint;
   nonce: bigint;
@@ -202,14 +190,4 @@ export interface BellSettlementMsg {
   fallbackMarkE18: bigint;
   fallbackObservedAt: bigint;
   nonce: bigint;
-}
-
-/** The ready-to-sign EIP-2612 permit for USDG, so the wallet shows one prompt for permit + deposit + open. */
-export function permitTypedData(owner: Address, spender: Address, value: bigint, nonce: bigint, deadline: bigint) {
-  return {
-    domain: usdgDomain,
-    types: permitTypes,
-    primaryType: 'Permit' as const,
-    message: { owner, spender, value, nonce, deadline },
-  };
 }

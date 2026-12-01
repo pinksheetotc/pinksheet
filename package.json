@@ -1,8 +1,8 @@
 {
-  "name": "plankton",
+  "name": "pinksheetsotc",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*", "apps/*", "scripts", "web"],
+  "workspaces": ["packages/*", "apps/*", "scripts"],
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "abi": "bun run scripts/gen-abis.ts",
@@ -11,11 +11,10 @@
     "test:contracts": "cd contracts && forge test",
     "db:generate": "cd packages/db && bunx drizzle-kit generate",
     "db:migrate": "bun run packages/db/src/migrate.ts",
-    "dev:web": "bun run --cwd web dev",
-    "build:web": "bun run --cwd web build",
-    "start:web": "bun run --cwd web start",
+    "dev:web": "next dev",
+    "build:web": "next build",
+    "start:web": "next start",
     "start:roles": "bun run scripts/run-roles.ts",
-    "test:web": "bun run --cwd web test",
     "dev:api": "bun run apps/api/src/index.ts",
     "dev:signer": "bun run apps/signer/src/index.ts",
     "dev:mark": "bun run apps/mark/src/index.ts",
@@ -25,6 +24,22 @@
   "devDependencies": {
     "@types/bun": "^1.4.4",
     "drizzle-kit": "^0.31.11",
-    "typescript": "^7.0.2"
+    "typescript": "^5.8.3",
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
+    "tailwindcss-animate": "^1.0.7",
+    "@types/node": "^22.13.10",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4"
+  },
+  "dependencies": {
+    "next": "^15.2.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "clsx": "^2.1.1",
+    "tailwind-merge": "^3.0.2",
+    "class-variance-authority": "^0.7.1",
+    "lucide-react": "^0.468.0"
   }
 }

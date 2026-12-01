@@ -3,10 +3,10 @@ import { hostname } from 'node:os';
 import { Hono } from 'hono';
 import pino from 'pino';
 import type { Address } from 'viem';
-import { loadCalendar, loadDeployment, loadEnv, loadMarkets, MIN_CALENDAR_HORIZON_DAYS, urlList } from '@plankton/config';
-import { createChainClient, marketIdFor, oracleAbi } from '@plankton/chain';
-import { createDb } from '@plankton/db';
-import { formatE18, statusName } from '@plankton/core';
+import { loadCalendar, loadDeployment, loadEnv, loadMarkets, MIN_CALENDAR_HORIZON_DAYS, urlList } from '@pinksheetsotc/config';
+import { createChainClient, createRobinhoodReadClient, marketIdFor, oracleAbi } from '@pinksheetsotc/chain';
+import { createDb } from '@pinksheetsotc/db';
+import { formatE18, statusName } from '@pinksheetsotc/core';
 import { Publisher } from './publisher.ts';
 import { MarkRunner, type MarkSink } from './runner.ts';
 
@@ -36,6 +36,7 @@ const logSink: MarkSink = {
 };
 
 const client = createChainClient(env.RPC_URLS);
+const sourceClient = createRobinhoodReadClient(env.RH_RPC_URLS);
 
 // The publisher needs deployed contracts, signer services and a funded wallet. Without them the service still
 // computes and serves marks, so prices can be checked before launch.
@@ -52,7 +53,8 @@ try {
         dep,
         privateKey: env.PUBLISHER_PRIVATE_KEY as `0x${string}`,
         markets: new Map(markets.map((m) => [m.symbol, marketIdFor(m.symbol, m.stockToken as Address)])),
-        quorumMarkets: new Set(markets.filter((m) => !m.chainlinkFeed).map((m) => m.symbol)),
+        // Elysium cannot call Robinhood Chain feeds, so every on-chain mark needs signer quorum.
+        quorumMarkets: new Set(markets.map((m) => m.symbol)),
         signerUrls,
         signerToken: env.SIGNER_AUTH_TOKEN,
         db: env.DATABASE_URL ? createDb(env.DATABASE_URL, { max: 2 }).db : undefined,
@@ -71,7 +73,7 @@ const sink: MarkSink = {
   },
 };
 
-const runner = new MarkRunner({ env, markets, calendar, client, sink, log });
+const runner = new MarkRunner({ env, markets, calendar, client, sourceClient, sink, log });
 
 // Seed each market's held price from the last mark on the oracle (skipped before the contracts exist).
 try {

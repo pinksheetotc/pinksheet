@@ -5,7 +5,7 @@ pragma solidity 0.8.30;
 library ExchangeMath {
     uint256 internal constant BPS = 10_000;
     uint256 internal constant E18 = 1e18;
-    uint256 internal constant USDG_SCALE = 1e12;
+    uint256 internal constant USDC_SCALE = 1e12;
 
     function abs(int256 x) internal pure returns (uint256) {
         return x >= 0 ? uint256(x) : uint256(-x);
@@ -19,15 +19,15 @@ library ExchangeMath {
         return a > b ? a : b;
     }
 
-    /// Notional in USDG (6dp) of a size in token units (E18) at a price (E18).
+    /// Notional in USDC (6dp) of a size in token units (E18) at a price (E18).
     function notional(uint256 sizeAbs, uint256 priceE18) internal pure returns (uint256) {
-        return sizeAbs * priceE18 / E18 / USDG_SCALE;
+        return sizeAbs * priceE18 / E18 / USDC_SCALE;
     }
 
     function pnl(bool isLong, uint256 entry, uint256 price, uint256 size) internal pure returns (int256) {
         int256 diff = int256(price) - int256(entry);
         if (!isLong) diff = -diff;
-        return diff * int256(size) / int256(E18) / int256(USDG_SCALE);
+        return diff * int256(size) / int256(E18) / int256(USDC_SCALE);
     }
 
     /// fill = mark * (1 + (skewBefore + skewAfter) / 2 / skewScale). Skew is long minus short notional, E18 USD.

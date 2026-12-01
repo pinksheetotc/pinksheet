@@ -7,8 +7,8 @@
 // figures into the repository and for checking them by eye first. A row it cannot trust is left as it is and listed.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { buildMarketDataRow, mergeMarketData } from '@plankton/core';
-import { loadEnv, loadMarketData, loadMarkets } from '@plankton/config';
+import { buildMarketDataRow, mergeMarketData } from '@pinksheetsotc/core';
+import { loadEnv, loadMarketData, loadMarkets } from '@pinksheetsotc/config';
 import { fetchStockFigures } from '../packages/ingest/src/index.ts';
 
 const write = process.argv.includes('--write');

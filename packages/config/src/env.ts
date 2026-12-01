@@ -3,7 +3,9 @@ import { z } from 'zod';
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   DATABASE_URL: z.string().optional(),
-  RPC_URLS: z.string().default('https://rpc.mainnet.chain.robinhood.com'),
+  RPC_URLS: z.string().default('https://rpc.elysium.kinetiq.xyz'),
+  /** Read-only source-chain RPC for Robinhood Chain feeds, never used to send Pinksheets transactions. */
+  RH_RPC_URLS: z.string().default('https://rpc.mainnet.chain.robinhood.com'),
   RH_API_BASE: z.string().default('https://api.robinhood.com/rhj'),
   /** Where the daily stock-data refresh reads market cap, average volume and the previous close (Robinhood's public, key-free stock API). */
   RH_FUNDAMENTALS_BASE: z.string().default('https://api.robinhood.com'),
@@ -15,7 +17,7 @@ const schema = z.object({
   /** EDGAR's public submissions API, read for the Tape's filings feed. */
   SEC_API_BASE: z.string().default('https://data.sec.gov'),
   /** EDGAR asks automated clients to identify themselves; set a contact here if the SEC asks for one. */
-  SEC_USER_AGENT: z.string().default('PlanktonOTC market-data feed'),
+  SEC_USER_AGENT: z.string().default('PinksheetsOTC market-data feed'),
   STOCK_TOKEN_WINDOW_TZ: z.string().default('Europe/Berlin'),
   /** enforce: a market failing the listing rule stops taking new positions. warn: only report it. off: ignore. Default: enforce in production, warn otherwise. */
   ELIGIBILITY_MODE: z.enum(['enforce', 'warn', 'off']).optional(),
@@ -26,9 +28,9 @@ const schema = z.object({
   SIGNER_PORT: z.coerce.number().default(8790),
   /** Interface the signer listens on. 127.0.0.1 keeps it private to its host, the only case production allows without mTLS. */
   SIGNER_HOST: z.string().optional(),
-  /** Per-key notional limits (USDG, 6 decimals) so a stolen quote key can only sign so much. */
-  SIGNER_MAX_NOTIONAL_PER_MIN_USDG: z.coerce.bigint().default(500_000_000_000n),
-  SIGNER_MAX_NOTIONAL_PER_DAY_USDG: z.coerce.bigint().default(10_000_000_000_000n),
+  /** Per-key notional limits (USDC, 6 decimals) so a stolen quote key can only sign so much. */
+  SIGNER_MAX_NOTIONAL_PER_MIN_USDC: z.coerce.bigint().default(500_000_000_000n),
+  SIGNER_MAX_NOTIONAL_PER_DAY_USDC: z.coerce.bigint().default(10_000_000_000_000n),
   /** Hard cap on how far a mark may sit from this signer's own Chainlink read before it refuses to sign. */
   SIGNER_MARK_MAX_DEV_BPS: z.coerce.number().default(1_000),
   /** Market with no Chainlink feed: how far an Open/Extended mark may sit from this signer's own Robinhood read. */
@@ -56,7 +58,7 @@ const schema = z.object({
   TRUST_PROXY: z.enum(['true', 'false']).default('false'),
   /** Lets the keeper's own calls skip the rate limit. Send it as the x-internal-token header. */
   INTERNAL_API_TOKEN: z.string().min(16).optional(),
-  /** Shared with the website's server (web/server.mjs), which forwards each visitor's address in x-visitor-ip. */
+  /** Shared with a trusted frontend proxy that forwards each visitor's address in x-visitor-ip. */
   WEB_PROXY_TOKEN: z.string().min(32).optional(),
   /** Telegram bot credentials. The API reads prices and linked-wallet activity only; it cannot trade. */
   TELEGRAM_BOT_TOKEN: z.string().min(20).optional(),
@@ -64,11 +66,11 @@ const schema = z.object({
   /** Web Push VAPID credentials; set public/private together. */
   VAPID_PUBLIC_KEY: z.string().regex(/^[A-Za-z0-9_-]{80,100}$/).optional(),
   VAPID_PRIVATE_KEY: z.string().regex(/^[A-Za-z0-9_-]{40,50}$/).optional(),
-  VAPID_SUBJECT: z.string().default('https://planktonotc.com'),
+  VAPID_SUBJECT: z.string().default('http://localhost'),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error']).default('info'),
 });
 
-export type Env = Omit<z.infer<typeof schema>, 'RPC_URLS'> & { RPC_URLS: string[] };
+export type Env = Omit<z.infer<typeof schema>, 'RPC_URLS' | 'RH_RPC_URLS'> & { RPC_URLS: string[]; RH_RPC_URLS: string[] };
 
 export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
   // A blank `NAME=` line in .env means "not set", not an empty value.
@@ -88,7 +90,9 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
   }
   const rpcUrls = parsed.data.RPC_URLS.split(',').map((s) => s.trim()).filter(Boolean);
   if (rpcUrls.length === 0) throw new Error('invalid environment: RPC_URLS is empty');
-  return { ...parsed.data, TELEGRAM_BOT_USERNAME: parsed.data.TELEGRAM_BOT_USERNAME?.replace(/^@/, ''), RPC_URLS: rpcUrls };
+  const rhRpcUrls = parsed.data.RH_RPC_URLS.split(',').map((s) => s.trim()).filter(Boolean);
+  if (rhRpcUrls.length === 0) throw new Error('invalid environment: RH_RPC_URLS is empty');
+  return { ...parsed.data, TELEGRAM_BOT_USERNAME: parsed.data.TELEGRAM_BOT_USERNAME?.replace(/^@/, ''), RPC_URLS: rpcUrls, RH_RPC_URLS: rhRpcUrls };
 }
 
 export const eligibilityMode = (env: Env): 'enforce' | 'warn' | 'off' => env.ELIGIBILITY_MODE ?? (env.NODE_ENV === 'production' ? 'enforce' : 'warn');

@@ -17,8 +17,8 @@ contract ExchangeTest is Base {
     // ================================================================== opening
 
     function test_openLong_recordsThePositionAndRoutesTheFee() public {
-        uint256 treasuryBefore = usdg.balanceOf(treasury);
-        uint256 backstopBefore = usdg.balanceOf(address(backstop));
+        uint256 treasuryBefore = usdc.balanceOf(treasury);
+        uint256 backstopBefore = usdc.balanceOf(address(backstop));
         uint256 cashBefore = cash();
 
         Exchange.TradeQuote memory q = open(trader, 5e18, 200e6);
@@ -32,9 +32,9 @@ contract ExchangeTest is Base {
         assertEq(exchange.collateral(trader), 0, "margin and fee both left the collateral account");
 
         // Fee split v1: Counter 75%, Backstop 20%, treasury 5%.
-        assertEq(usdg.balanceOf(treasury) - treasuryBefore, q.feeUsdg * 5 / 100);
-        assertEq(usdg.balanceOf(address(backstop)) - backstopBefore, q.feeUsdg * 20 / 100);
-        assertEq(cash() - cashBefore, q.feeUsdg - q.feeUsdg * 5 / 100 - q.feeUsdg * 20 / 100);
+        assertEq(usdc.balanceOf(treasury) - treasuryBefore, q.feeUsdc * 5 / 100);
+        assertEq(usdc.balanceOf(address(backstop)) - backstopBefore, q.feeUsdc * 20 / 100);
+        assertEq(cash() - cashBefore, q.feeUsdc - q.feeUsdc * 5 / 100 - q.feeUsdc * 20 / 100);
     }
 
     function test_openShort() public {
@@ -54,7 +54,7 @@ contract ExchangeTest is Base {
     function test_onePermitDepositAndOpenInOneTransaction() public {
         Exchange.TradeQuote memory q = quoteFor(trader, 5e18, 0);
         bytes memory qs = quoteSig(q);
-        uint256 amount = 200e6 + q.feeUsdg;
+        uint256 amount = 200e6 + q.feeUsdc;
         uint256 deadline = block.timestamp + 600;
         bytes32 structHash = keccak256(
             abi.encode(
@@ -62,15 +62,15 @@ contract ExchangeTest is Base {
                 trader,
                 address(exchange),
                 amount,
-                usdg.nonces(trader),
+                usdc.nonces(trader),
                 deadline
             )
         );
         (uint8 v, bytes32 r, bytes32 s) =
-            vm.sign(PK_TRADER, keccak256(abi.encodePacked("\x19\x01", usdg.DOMAIN_SEPARATOR(), structHash)));
+            vm.sign(PK_TRADER, keccak256(abi.encodePacked("\x19\x01", usdc.DOMAIN_SEPARATOR(), structHash)));
 
         vm.prank(trader);
-        usdg.approve(address(exchange), 0); // no standing approval: the permit must do the work
+        usdc.approve(address(exchange), 0); // no standing approval: the permit must do the work
         vm.prank(trader);
         exchange.permitAndExecute(amount, deadline, v, r, s, q, qs, 200e6);
         assertEq(pos(trader).size, 5e18);
@@ -79,10 +79,10 @@ contract ExchangeTest is Base {
     function test_aFrontRunPermitDoesNotBlockTheTrade() public {
         Exchange.TradeQuote memory q = quoteFor(trader, 5e18, 0);
         bytes memory qs = quoteSig(q);
-        uint256 amount = 200e6 + q.feeUsdg;
+        uint256 amount = 200e6 + q.feeUsdc;
         // The permit signature is garbage and the allowance is already set: the trade must still go through.
         vm.prank(trader);
-        usdg.approve(address(exchange), amount);
+        usdc.approve(address(exchange), amount);
         vm.prank(trader);
         exchange.permitAndExecute(
             amount, block.timestamp + 600, 27, bytes32(uint256(1)), bytes32(uint256(2)), q, qs, 200e6
@@ -112,7 +112,7 @@ contract ExchangeTest is Base {
     function test_aQuoteWorksOnlyOnce() public {
         Exchange.TradeQuote memory q = quoteFor(trader, 2e18, 0);
         bytes memory qs = quoteSig(q);
-        usdg.mint(trader, 1_000e6);
+        usdc.mint(trader, 1_000e6);
         vm.startPrank(trader);
         exchange.deposit(1_000e6);
         exchange.execute(q, qs, 100e6);
@@ -136,13 +136,13 @@ contract ExchangeTest is Base {
         bytes32 structHash = keccak256(
             abi.encode(
                 keccak256(
-                    "TradeQuote(bytes32 marketId,address trader,int256 sizeDeltaE18,uint256 execPriceE18,uint256 feeUsdg,uint64 maxLeverageE18,uint64 markSequence,uint64 nonce,uint64 expiry)"
+                    "TradeQuote(bytes32 marketId,address trader,int256 sizeDeltaE18,uint256 execPriceE18,uint256 feeUsdc,uint64 maxLeverageE18,uint64 markSequence,uint64 nonce,uint64 expiry)"
                 ),
                 q.marketId,
                 q.trader,
                 q.sizeDeltaE18,
                 q.execPriceE18,
-                q.feeUsdg,
+                q.feeUsdc,
                 q.maxLeverageE18,
                 q.markSequence,
                 q.nonce,
@@ -152,14 +152,14 @@ contract ExchangeTest is Base {
         bytes32 domain = keccak256(
             abi.encode(
                 keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
-                keccak256("PlanktonExchange"),
+                keccak256("PinksheetsExchange"),
                 keccak256("1"),
                 block.chainid,
                 address(exchange)
             )
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(0xBADBAD, keccak256(abi.encodePacked("\x19\x01", domain, structHash)));
-        usdg.mint(trader, 1_000e6);
+        usdc.mint(trader, 1_000e6);
         vm.startPrank(trader);
         exchange.deposit(1_000e6);
         vm.expectRevert(Exchange.BadSigner.selector);
@@ -170,9 +170,9 @@ contract ExchangeTest is Base {
     function test_aPriceFarFromTheMarkIsRejectedEvenIfSigned() public {
         Exchange.TradeQuote memory q = quoteFor(trader, 5e18, 0);
         q.execPriceE18 = 110e18; // 10% above the mark, beyond the 5% limit
-        q.feeUsdg = M.notional(5e18, q.execPriceE18) * 8 / 10_000;
+        q.feeUsdc = M.notional(5e18, q.execPriceE18) * 8 / 10_000;
         bytes memory qs = quoteSig(q);
-        usdg.mint(trader, 1_000e6);
+        usdc.mint(trader, 1_000e6);
         vm.startPrank(trader);
         exchange.deposit(1_000e6);
         vm.expectRevert(ExchangeLib.ExecDeviation.selector);
@@ -184,9 +184,9 @@ contract ExchangeTest is Base {
         open(makeAddr("whale"), 9e18, 400e6); // book is long, so buying costs a premium
         Exchange.TradeQuote memory q = quoteFor(trader, 1e18, 0);
         q.execPriceE18 = 100e18; // the bare mark: better than the skew price allows
-        q.feeUsdg = M.notional(1e18, q.execPriceE18) * 8 / 10_000;
+        q.feeUsdc = M.notional(1e18, q.execPriceE18) * 8 / 10_000;
         bytes memory qs = quoteSig(q);
-        usdg.mint(trader, 1_000e6);
+        usdc.mint(trader, 1_000e6);
         vm.startPrank(trader);
         exchange.deposit(1_000e6);
         vm.expectRevert(ExchangeLib.BetterThanSkew.selector);
@@ -196,12 +196,12 @@ contract ExchangeTest is Base {
 
     function test_feeOutsideTheAllowedRangeIsRejected() public {
         Exchange.TradeQuote memory low = quoteFor(trader, 5e18, 0);
-        low.feeUsdg = 0;
+        low.feeUsdc = 0;
         bytes memory lowSig = quoteSig(low);
         Exchange.TradeQuote memory high = quoteFor(trader, 5e18, 0);
-        high.feeUsdg = M.notional(5e18, high.execPriceE18) * 700 / 10_000; // 7%: above fee + deviation
+        high.feeUsdc = M.notional(5e18, high.execPriceE18) * 700 / 10_000; // 7%: above fee + deviation
         bytes memory highSig = quoteSig(high);
-        usdg.mint(trader, 1_000e6);
+        usdc.mint(trader, 1_000e6);
         vm.startPrank(trader);
         exchange.deposit(1_000e6);
         vm.expectRevert(ExchangeLib.BadFee.selector);
@@ -216,7 +216,7 @@ contract ExchangeTest is Base {
     function test_leverageAboveTheProfileLimitIsRejected() public {
         Exchange.TradeQuote memory q = quoteFor(trader, 5e18, 0); // $500 notional
         bytes memory qs = quoteSig(q);
-        usdg.mint(trader, 1_000e6);
+        usdc.mint(trader, 1_000e6);
         vm.startPrank(trader);
         exchange.deposit(1_000e6);
         vm.expectRevert(ExchangeLib.LeverageTooHigh.selector);
@@ -228,7 +228,7 @@ contract ExchangeTest is Base {
         Exchange.TradeQuote memory q = quoteFor(trader, 5e18, 0);
         q.maxLeverageE18 = 10e18; // above the on-chain profile
         bytes memory qs = quoteSig(q);
-        usdg.mint(trader, 1_000e6);
+        usdc.mint(trader, 1_000e6);
         vm.startPrank(trader);
         exchange.deposit(1_000e6);
         vm.expectRevert(ExchangeLib.LeverageTooHigh.selector);
@@ -239,7 +239,7 @@ contract ExchangeTest is Base {
     function test_aPositionLargerThanOnePercentOfTheCounterIsRejected() public {
         Exchange.TradeQuote memory q = quoteFor(trader, 11e18, 0); // $1,100 against a $1,000 limit
         bytes memory qs = quoteSig(q);
-        usdg.mint(trader, 1_000e6);
+        usdc.mint(trader, 1_000e6);
         vm.startPrank(trader);
         exchange.deposit(1_000e6);
         vm.expectRevert(ExchangeLib.PositionTooLarge.selector);
@@ -254,9 +254,9 @@ contract ExchangeTest is Base {
         address fifth = makeAddr("long4");
         Exchange.TradeQuote memory q = quoteFor(fifth, 9.5e18, 0);
         bytes memory qs = quoteSig(q);
-        usdg.mint(fifth, 1_000e6);
+        usdc.mint(fifth, 1_000e6);
         vm.startPrank(fifth);
-        usdg.approve(address(exchange), type(uint256).max);
+        usdc.approve(address(exchange), type(uint256).max);
         exchange.deposit(1_000e6);
         vm.expectRevert(ExchangeLib.SkewCap.selector);
         exchange.execute(q, qs, 400e6);
@@ -274,9 +274,9 @@ contract ExchangeTest is Base {
         address extra = makeAddr("extra");
         Exchange.TradeQuote memory q = quoteFor(extra, 2e18, 0); // $200 more would pass $12,000
         bytes memory qs = quoteSig(q);
-        usdg.mint(extra, 1_000e6);
+        usdc.mint(extra, 1_000e6);
         vm.startPrank(extra);
-        usdg.approve(address(exchange), type(uint256).max);
+        usdc.approve(address(exchange), type(uint256).max);
         exchange.deposit(1_000e6);
         vm.expectRevert(ExchangeLib.GrossCap.selector);
         exchange.execute(q, qs, 100e6);
@@ -302,9 +302,9 @@ contract ExchangeTest is Base {
 
         Exchange.TradeQuote memory openQ = quoteFor(makeAddr("late"), 1e18, 200);
         bytes memory openSig = quoteSig(openQ);
-        usdg.mint(makeAddr("late"), 1_000e6);
+        usdc.mint(makeAddr("late"), 1_000e6);
         vm.startPrank(makeAddr("late"));
-        usdg.approve(address(exchange), type(uint256).max);
+        usdc.approve(address(exchange), type(uint256).max);
         exchange.deposit(1_000e6);
         vm.expectRevert(ExchangeLib.SessionClosed.selector);
         exchange.execute(openQ, openSig, 100e6);
@@ -325,9 +325,9 @@ contract ExchangeTest is Base {
 
         Exchange.TradeQuote memory q = quoteFor(makeAddr("late"), 1e18, 0);
         bytes memory qs = quoteSig(q);
-        usdg.mint(makeAddr("late"), 1_000e6);
+        usdc.mint(makeAddr("late"), 1_000e6);
         vm.startPrank(makeAddr("late"));
-        usdg.approve(address(exchange), type(uint256).max);
+        usdc.approve(address(exchange), type(uint256).max);
         exchange.deposit(1_000e6);
         vm.expectRevert(ExchangeLib.LowConfidence.selector);
         exchange.execute(q, qs, 100e6);
@@ -344,7 +344,7 @@ contract ExchangeTest is Base {
 
         Exchange.TradeQuote memory q = quoteFor(trader, 1e18, 0);
         bytes memory qs = quoteSig(q);
-        usdg.mint(trader, 1_000e6);
+        usdc.mint(trader, 1_000e6);
         vm.startPrank(trader);
         exchange.deposit(1_000e6);
         vm.expectRevert(ExchangeLib.BreakerSet.selector);
@@ -357,9 +357,9 @@ contract ExchangeTest is Base {
         skip(181); // older than maxMarkAgeSec
         Exchange.TradeQuote memory q = quoteFor(makeAddr("late"), 1e18, 0);
         bytes memory qs = quoteSig(q);
-        usdg.mint(makeAddr("late"), 1_000e6);
+        usdc.mint(makeAddr("late"), 1_000e6);
         vm.startPrank(makeAddr("late"));
-        usdg.approve(address(exchange), type(uint256).max);
+        usdc.approve(address(exchange), type(uint256).max);
         exchange.deposit(1_000e6);
         vm.expectRevert(ExchangeLib.StaleMark.selector);
         exchange.execute(q, qs, 100e6);
@@ -386,7 +386,7 @@ contract ExchangeTest is Base {
 
         Exchange.TradeQuote memory q = quoteFor(trader, 1e18, 150); // a further $100 takes the wallet to $300
         bytes memory qs = quoteSig(q);
-        usdg.mint(trader, 500e6);
+        usdc.mint(trader, 500e6);
         vm.startPrank(trader);
         exchange.deposit(500e6);
         vm.expectRevert(ExchangeLib.WalletLimit.selector);
@@ -401,9 +401,9 @@ contract ExchangeTest is Base {
 
         Exchange.TradeQuote memory q = quoteFor(makeAddr("late"), 1e18, 0);
         bytes memory qs = quoteSig(q);
-        usdg.mint(makeAddr("late"), 1_000e6);
+        usdc.mint(makeAddr("late"), 1_000e6);
         vm.startPrank(makeAddr("late"));
-        usdg.approve(address(exchange), type(uint256).max);
+        usdc.approve(address(exchange), type(uint256).max);
         exchange.deposit(1_000e6);
         vm.expectRevert(ExchangeLib.NotActive.selector);
         exchange.execute(q, qs, 100e6);
@@ -465,7 +465,7 @@ contract ExchangeTest is Base {
     function test_flippingFromLongToShortInOneTrade() public {
         open(trader, 5e18, 200e6);
         nextBlock();
-        usdg.mint(trader, 500e6);
+        usdc.mint(trader, 500e6);
         vm.prank(trader);
         exchange.deposit(500e6);
         Exchange.TradeQuote memory q = quoteFor(trader, -8e18, 0); // closes 5, opens a 3 short
@@ -533,15 +533,15 @@ contract ExchangeTest is Base {
         setPrice(85e18);
         setPrice(72e18);
         setPrice(68e18);
-        uint256 backstopBefore = usdg.balanceOf(address(backstop));
+        uint256 backstopBefore = usdc.balanceOf(address(backstop));
 
         vm.prank(keeperAddr);
         exchange.liquidate(trader, ID);
 
         assertEq(pos(trader).size, 0);
         // Margin $170: penalty is 5% = $8.50, half to the liquidator and half to the Backstop Fund.
-        assertApproxEqAbs(usdg.balanceOf(keeperAddr), 4.25e6, 0.1e6);
-        assertApproxEqAbs(usdg.balanceOf(address(backstop)) - backstopBefore, 4.25e6, 0.1e6);
+        assertApproxEqAbs(usdc.balanceOf(keeperAddr), 4.25e6, 0.1e6);
+        assertApproxEqAbs(usdc.balanceOf(address(backstop)) - backstopBefore, 4.25e6, 0.1e6);
         // Equity was about $10, so about $1.5 comes back to the trader.
         assertApproxEqAbs(exchange.collateral(trader), 1.5e6, 1.5e6);
         (uint128 longOI,,,,) = exchange.marketInfo(ID);
@@ -588,52 +588,52 @@ contract ExchangeTest is Base {
 
         Exchange.TradeQuote memory q = quoteFor(makeAddr("late"), 1e18, 0);
         bytes memory qs = quoteSig(q);
-        usdg.mint(makeAddr("late"), 1_000e6);
+        usdc.mint(makeAddr("late"), 1_000e6);
         vm.startPrank(makeAddr("late"));
-        usdg.approve(address(exchange), type(uint256).max);
+        usdc.approve(address(exchange), type(uint256).max);
         exchange.deposit(1_000e6);
         vm.expectRevert(ExchangeLib.BadDebtBlocked.selector);
         exchange.execute(q, qs, 50e6);
         vm.stopPrank();
 
         // The team pays it back and the market reopens.
-        usdg.mint(address(this), badDebt);
-        usdg.approve(address(exchange), badDebt);
+        usdc.mint(address(this), badDebt);
+        usdc.approve(address(exchange), badDebt);
         exchange.recapitalise(ID, badDebt);
         (,,,, uint128 after_) = exchange.marketInfo(ID);
         assertEq(after_, 0);
     }
 
     function test_theBackstopFundAbsorbsAGapBeforeLpsDo() public {
-        usdg.mint(address(backstop), 100e6);
+        usdc.mint(address(backstop), 100e6);
         _openLiquidatable();
-        uint256 navBefore = vault.navUsdg();
+        uint256 navBefore = vault.navUsdc();
         gapTo(60e18);
         vm.prank(keeperAddr);
         exchange.liquidate(trader, ID);
 
         (,,,, uint128 badDebt) = exchange.marketInfo(ID);
         assertEq(badDebt, 0, "fully covered, nothing left for LPs");
-        assertLt(usdg.balanceOf(address(backstop)), 100e6 + 10e6, "the Backstop paid in");
-        assertGe(vault.navUsdg() + 1e6, navBefore - 1e6, "LPs were made whole");
+        assertLt(usdc.balanceOf(address(backstop)), 100e6 + 10e6, "the Backstop paid in");
+        assertGe(vault.navUsdc() + 1e6, navBefore - 1e6, "LPs were made whole");
     }
 
     function test_theFirstLossTrancheComesAfterTheBackstop() public {
-        usdg.mint(address(backstop), 10e6); // not enough alone
-        usdg.mint(address(firstLoss), 100e6);
+        usdc.mint(address(backstop), 10e6); // not enough alone
+        usdc.mint(address(firstLoss), 100e6);
         _openLiquidatable();
         gapTo(60e18);
         vm.prank(keeperAddr);
         exchange.liquidate(trader, ID);
         (,,,, uint128 badDebt) = exchange.marketInfo(ID);
         assertEq(badDebt, 0);
-        assertLt(usdg.balanceOf(address(firstLoss)), 100e6, "First-Loss paid the remainder");
+        assertLt(usdc.balanceOf(address(firstLoss)), 100e6, "First-Loss paid the remainder");
     }
 
     // ================================================================== trigger orders
 
     bytes32 private constant ORDER_TYPEHASH = keccak256(
-        "Order(bytes32 marketId,address trader,uint8 kind,int256 sizeDeltaE18,uint16 sizeBps,uint256 triggerE18,bool triggerAbove,bool reduceOnly,uint16 maxSlippageBps,uint128 marginUsdg,uint64 validAfter,uint64 expiry,uint64 nonce)"
+        "Order(bytes32 marketId,address trader,uint8 kind,int256 sizeDeltaE18,uint16 sizeBps,uint256 triggerE18,bool triggerAbove,bool reduceOnly,uint16 maxSlippageBps,uint128 marginUsdc,uint64 validAfter,uint64 expiry,uint64 nonce)"
     );
 
     function _stopLoss(uint64 n) internal view returns (Exchange.Order memory o) {
@@ -647,7 +647,7 @@ contract ExchangeTest is Base {
             triggerAbove: false,
             reduceOnly: true,
             maxSlippageBps: 300,
-            marginUsdg: 0,
+            marginUsdc: 0,
             validAfter: uint64(block.timestamp),
             expiry: uint64(block.timestamp + 1 days),
             nonce: n
@@ -667,7 +667,7 @@ contract ExchangeTest is Base {
                 o.triggerAbove,
                 o.reduceOnly,
                 o.maxSlippageBps,
-                o.marginUsdg,
+                o.marginUsdc,
                 o.validAfter,
                 o.expiry,
                 o.nonce
@@ -676,7 +676,7 @@ contract ExchangeTest is Base {
         bytes32 domain = keccak256(
             abi.encode(
                 keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
-                keccak256("PlanktonExchange"),
+                keccak256("PinksheetsExchange"),
                 keccak256("1"),
                 block.chainid,
                 address(exchange)
@@ -934,7 +934,7 @@ contract ExchangeTest is Base {
     // ================================================================== accounts
 
     function test_freeCollateralCanAlwaysBeWithdrawn() public {
-        usdg.mint(trader, 500e6);
+        usdc.mint(trader, 500e6);
         vm.startPrank(trader);
         exchange.deposit(500e6);
         exchange.withdraw(500e6);
@@ -945,7 +945,7 @@ contract ExchangeTest is Base {
 
     function test_marginCanBeAddedToAnOpenPosition() public {
         open(trader, 5e18, 200e6);
-        usdg.mint(trader, 100e6);
+        usdc.mint(trader, 100e6);
         vm.startPrank(trader);
         exchange.deposit(100e6);
         exchange.addMargin(ID, 100e6);
@@ -958,7 +958,7 @@ contract ExchangeTest is Base {
     /// The Exchange holds exactly the traders' free collateral plus their position margins: nothing else.
     function _assertExchangeSolvent() internal view {
         assertEq(
-            usdg.balanceOf(address(exchange)),
+            usdc.balanceOf(address(exchange)),
             exchange.collateral(trader) + pos(trader).margin,
             "exchange balance == collateral + margin"
         );
@@ -988,7 +988,7 @@ contract ExchangeTest is Base {
         assertEq(pos(trader).size, 0);
 
         // Whatever the trader did, the pool never ends with negative NAV from one small trade.
-        assertGt(vault.navUsdg(), 90_000e6);
+        assertGt(vault.navUsdc(), 90_000e6);
     }
 }
 
@@ -1032,7 +1032,7 @@ contract ExchangePayoutTest is Base {
         assertGt(exchange.collateral(whale), 4_400e6 + 1_900e6);
         // The limit is 2% of the Counter's current value, which already fell by the trader's open profit: ~$1,950.
         assertApproxEqAbs(cashBefore - cash(), 1_940e6, 25e6);
-        assertEq(vault.navUsdg() + owed, cash(), "NAV already subtracts what the Counter owes");
+        assertEq(vault.navUsdc() + owed, cash(), "NAV already subtracts what the Counter owes");
     }
 
     function test_aDeferredPayoutCanBeClaimedAfterTheDelayAndFrozenByTheGuardian() public {
@@ -1053,9 +1053,9 @@ contract ExchangePayoutTest is Base {
         desk.claim(1);
 
         skip(10 hours);
-        uint256 before_ = usdg.balanceOf(whale);
+        uint256 before_ = usdc.balanceOf(whale);
         desk.claim(1);
-        assertEq(usdg.balanceOf(whale) - before_, owed, "paid to the trader, whoever triggered the claim");
+        assertEq(usdc.balanceOf(whale) - before_, owed, "paid to the trader, whoever triggered the claim");
         assertEq(desk.outstanding(), 0);
     }
 

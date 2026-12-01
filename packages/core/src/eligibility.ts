@@ -48,8 +48,8 @@ export interface Eligibility {
   reasons: string[];
   /** Things to act on that do not stop trading yet (a tier change coming up, for example). */
   warnings: string[];
-  /** 1% of daily dollar volume, in USDG (6 decimals). 0 when there is no data. */
-  absOiCapUsdg: bigint;
+  /** 1% of daily dollar volume, in USDC (6 decimals). 0 when there is no data. */
+  absOiCapUsdc: bigint;
 }
 
 /**
@@ -59,7 +59,7 @@ export interface Eligibility {
 export function checkEligibility(symbol: string, cls: MarketClass, data: MarketData | undefined, priceUsd: number | null, nowMs: number): Eligibility {
   const reasons: string[] = [];
   const warnings: string[] = [];
-  let absOiCapUsdg = 0n;
+  let absOiCapUsdc = 0n;
   const R = LISTING_RULE;
 
   if (!data) {
@@ -93,11 +93,11 @@ export function checkEligibility(symbol: string, cls: MarketClass, data: MarketD
     }
 
     if (data.avgDailyDollarVolumeUsd > 0) {
-      absOiCapUsdg = bpsOf(BigInt(Math.floor(data.avgDailyDollarVolumeUsd)) * 1_000_000n, R.absOiCapBpsOfVolume);
+      absOiCapUsdc = bpsOf(BigInt(Math.floor(data.avgDailyDollarVolumeUsd)) * 1_000_000n, R.absOiCapBpsOfVolume);
     }
   }
 
   if (priceUsd !== null && priceUsd < R.minPriceUsd) reasons.push('price is under $1');
 
-  return { symbol, eligible: reasons.length === 0, reasons, warnings, absOiCapUsdg };
+  return { symbol, eligible: reasons.length === 0, reasons, warnings, absOiCapUsdc };
 }

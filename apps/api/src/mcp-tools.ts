@@ -11,7 +11,7 @@ const symbol = z.string().regex(/^[A-Za-z.]{1,10}$/, 'a ticker such as RCAT').tr
 const address = z.string().regex(/^0x[0-9a-fA-F]{40}$/, 'a 0x wallet address');
 
 const e18 = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : Number(BigInt(String(v))) / 1e18);
-const usdg = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : Number(BigInt(String(v))) / 1e6);
+const usdc = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : Number(BigInt(String(v))) / 1e6);
 const enc = encodeURIComponent;
 
 const SCANNER_SORTS = {
@@ -22,13 +22,13 @@ const SCANNER_SORTS = {
   float_turnover: (r: any) => r.floatTurnoverPct,
 } as const;
 
-export function planktonTools(get: Get): McpTool[] {
+export function pinksheetsTools(get: Get): McpTool[] {
   return [
     tool({
       name: 'list_markets',
       title: 'List markets',
       description:
-        'Every Plankton perpetual market: its live mark price and status (open, extended, weekend, frozen, halted), the reason when new positions are paused, and the limits in force (max leverage, fees, open-interest room). Markets are small-cap Stock Token perpetuals on Robinhood Chain, settled in USDG.',
+        'Every PinksheetsOTC perpetual market: its live mark price and status (open, extended, weekend, frozen, halted), the reason when new positions are paused, and the limits in force (max leverage, fees, open-interest room). Markets reference Robinhood Chain stock tokens and settle in USDC on Elysium.',
       input: z.object({}),
       run: async () => {
         const rows = await get('/v1/markets');
@@ -54,9 +54,9 @@ export function planktonTools(get: Get): McpTool[] {
                   openSpreadBps: m.trading.openSpreadBps,
                   borrowBaseBpsPerHour: m.trading.borrowBaseBpsPerHour,
                   maintenanceMarginBps: m.trading.maintenanceMarginBps,
-                  positionCapUsdg: usdg(m.trading.positionCapUsdg),
-                  longRoomUsdg: usdg(m.trading.longRoomUsdg),
-                  shortRoomUsdg: usdg(m.trading.shortRoomUsdg),
+                  positionCapUsdc: usdc(m.trading.positionCapUsdc),
+                  longRoomUsdc: usdc(m.trading.longRoomUsdc),
+                  shortRoomUsdc: usdc(m.trading.shortRoomUsdc),
                 }
               : null,
           })),
@@ -102,7 +102,7 @@ export function planktonTools(get: Get): McpTool[] {
       name: 'get_halts',
       title: 'Trading halts',
       description:
-        'US trading halts from Nasdaq over the last few days, newest first: symbol, reason in words (news pending, volatility pause, regulatory concern…), when it started, whether trading has resumed, and whether the stock is a Plankton market.',
+        'US trading halts from Nasdaq over the last few days, newest first: symbol, reason in words (news pending, volatility pause, regulatory concern…), when it started, whether trading has resumed, and whether the stock is a PinksheetsOTC market.',
       input: z.object({ listed_only: z.boolean().optional(), symbol: symbol.optional(), active_only: z.boolean().optional() }),
       run: async ({ listed_only, symbol: s, active_only }) => {
         const body = await get(`/v1/halts${listed_only ? '?listed=1' : ''}`);
@@ -114,7 +114,7 @@ export function planktonTools(get: Get): McpTool[] {
       name: 'get_filings',
       title: 'SEC filings',
       description:
-        'Recent SEC EDGAR filings for Plankton’s markets, newest first, each tagged: offering, shelf, dilution, charter_change (reverse splits are filed this way), listing_notice, late_filing, delisting, financing, earnings, insider_sale and more, with importance and a link to the document. Pass a symbol for one company, flagged_only for medium and high importance.',
+        'Recent SEC EDGAR filings for PinksheetsOTC markets, newest first, each tagged: offering, shelf, dilution, charter_change (reverse splits are filed this way), listing_notice, late_filing, delisting, financing, earnings, insider_sale and more, with importance and a link to the document. Pass a symbol for one company, flagged_only for medium and high importance.',
       input: z.object({ symbol: symbol.optional(), flagged_only: z.boolean().optional(), limit: z.number().int().min(1).max(100).optional() }),
       run: async ({ symbol: s, flagged_only, limit = 30 }) => {
         const q = new URLSearchParams({ limit: String(limit), ...(flagged_only ? { flagged: '1' } : {}) });
@@ -125,7 +125,7 @@ export function planktonTools(get: Get): McpTool[] {
       name: 'get_catalysts',
       title: 'Catalyst calendar',
       description:
-        'Upcoming earnings for every Plankton market (date, before the open or after the close, whether the date is confirmed, EPS estimate), the last reported quarter with its EPS surprise, and Stock Token corporate actions (splits, dividends) that are recent or scheduled.',
+        'Upcoming earnings for every PinksheetsOTC market (date, before the open or after the close, whether the date is confirmed, EPS estimate), the last reported quarter with its EPS surprise, and source stock-token corporate actions (splits, dividends) that are recent or scheduled.',
       input: z.object({}),
       run: async () => get('/v1/catalysts'),
     }),
@@ -133,19 +133,19 @@ export function planktonTools(get: Get): McpTool[] {
       name: 'preview_trade',
       title: 'Preview a trade',
       description:
-        'What opening a position would cost right now, by the same rules a signed quote uses: execution price, fee, notional, spread, max leverage and liquidation price. Read only: it signs and sends nothing. Margin is in USDG. Pass a trader address to include an existing position and collateral.',
+        'What opening a position would cost right now, by the same rules a signed quote uses: execution price, fee, notional, spread, max leverage and liquidation price. Read only: it signs and sends nothing. Margin is in USDC. Pass a trader address to include an existing position and collateral.',
       input: z.object({
         market: symbol,
         side: z.enum(['long', 'short']),
-        margin_usdg: z.number().positive().max(10_000_000),
+        margin_usdc: z.number().positive().max(10_000_000),
         leverage: z.number().min(1).max(20),
         trader: address.optional(),
       }),
-      run: async ({ market, side, margin_usdg, leverage, trader }) => {
+      run: async ({ market, side, margin_usdc, leverage, trader }) => {
         const q = new URLSearchParams({
           market,
           side,
-          marginUsdg: String(Math.round(margin_usdg * 1e6)),
+          marginUsdc: String(Math.round(margin_usdc * 1e6)),
           leverage: String(Math.round(leverage * 1000) / 1000),
           ...(trader ? { trader } : {}),
         });
@@ -156,8 +156,8 @@ export function planktonTools(get: Get): McpTool[] {
           execPrice: e18(r.execPriceE18),
           mark: e18(r.markE18),
           liquidationPrice: e18(r.liquidationE18),
-          fee: usdg(r.feeUsdg),
-          notional: usdg(r.notionalUsdg),
+          fee: usdc(r.feeUsdc),
+          notional: usdc(r.notionalUsdc),
           maxLeverage: e18(r.maxLeverageE18),
         };
       },
@@ -165,7 +165,7 @@ export function planktonTools(get: Get): McpTool[] {
     tool({
       name: 'get_account',
       title: 'Account state',
-      description: 'A wallet’s Plankton account read from the contracts: deposited USDG collateral, wallet USDG balance, Counter shares, and each open position with entry, mark, PnL, margin and liquidation price.',
+      description: 'A wallet’s PinksheetsOTC account read from Elysium contracts: deposited USDC collateral, wallet USDC balance, Counter shares, and each open position with entry, mark, PnL, margin and liquidation price.',
       input: z.object({ address }),
       run: async ({ address: a }) => get(`/v1/accounts/${enc(a)}/state`),
     }),
@@ -194,6 +194,6 @@ export function planktonTools(get: Get): McpTool[] {
 }
 
 export const MCP_INSTRUCTIONS =
-  'Plankton is a desk for small-cap Stock Token perpetuals on Robinhood Chain, settled in USDG. These tools are read only. ' +
+  'PinksheetsOTC is a desk for OTC stock-token perpetuals referencing Robinhood Chain and settling in USDC on Elysium. These tools are read only. ' +
   'Start with list_markets for symbols and status. Use get_scanner, get_halts, get_filings and get_catalysts for market context, ' +
   'and preview_trade to price a position before a person places it on the website. Leveraged trading carries risk.';
