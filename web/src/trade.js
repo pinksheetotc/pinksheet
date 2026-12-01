@@ -203,6 +203,14 @@ export async function counterDeposit(ctx, assetsUsdc) {
   return confirmed(ctx, { address: ctx.contracts.vault, abi: vaultAbi, functionName: 'requestDeposit', args: [assetsUsdc] }, 'deposit');
 }
 
+/**
+ * Settles pending Counter requests. Anyone may call it (the keeper normally does): a deposit settles once a new mark has been
+ * published since it was requested, or at once while nobody holds a position. Does nothing when there is nothing it may settle yet.
+ */
+export function settleCounter(ctx, maxRequests = 20n) {
+  return confirmed(ctx, { address: ctx.contracts.vault, abi: vaultAbi, functionName: 'settle', args: [maxRequests] });
+}
+
 export function counterWithdraw(ctx, shares) {
   return confirmed(ctx, { address: ctx.contracts.vault, abi: vaultAbi, functionName: 'requestWithdraw', args: [shares] });
 }

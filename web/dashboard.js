@@ -1,4 +1,6 @@
 import { markets, quote, change, compact, live, history as priceHistory } from "./market-data.js";
+import { setupWallet } from "./wallet-ui.js";
+import { setupLp } from "./lp-ui.js";
 const $ = (selector) => document.querySelector(selector);
 const all = (selector) => [...document.querySelectorAll(selector)];
 const storageKey = "pinksheets.watchlist.v1";
@@ -547,6 +549,8 @@ $("#chart").addEventListener("keydown", (e) => {
     showPoint(Math.max(0, Math.min(next, points.length - 1)));
   }
 });
+setupWallet($("#wallet-button"));
+setupLp($("#house-dialog"));
 draw();
 syncUrl();
 restoreSymbol();

@@ -10,6 +10,8 @@ export const chain = defineChain({
   nativeCurrency: { name: 'HYPE', symbol: 'HYPE', decimals: 18 },
   rpcUrls: { default: { http: [RPC_URL] } },
   blockExplorers: { default: { name: 'Elysium Explorer', url: EXPLORER_URL } },
+  // Canonical Multicall3 has bytecode on Elysium: it lets the page batch reads (the vault's request list).
+  contracts: { multicall3: { address: '0xcA11bde05977b3631167028862bE2a173976CA11' } },
 });
 
 export const explorerTx = (hash) => `${EXPLORER_URL}/tx/${hash}`;

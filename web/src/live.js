@@ -1,6 +1,8 @@
+import { vaultAbi } from './abis.js';
 import { ApiError, apiGet, query } from './api.js';
 import { CHAIN_ID, EXPLORER_URL } from './env.js';
 import * as marks from './marks.js';
+import { pendingRequests } from './lp.js';
 import { companyName, marketView, orderView, positionView, previewView, tradeView } from './model.js';
 import { big, e18Num, usdcNum } from './units.js';
 import * as wallet from './wallet.js';
@@ -24,7 +26,7 @@ export const status = {
   loaded: false,
 };
 
-const data = { config: null, scanner: new Map(), scannerAt: null, account: null, history: null, claims: null, counter: null, version: 0 };
+const data = { lp: { pending: [], paused: false, at: 0 }, config: null, scanner: new Map(), scannerAt: null, account: null, history: null, claims: null, counter: null, version: 0 };
 const listeners = new Set();
 export const subscribe = (fn) => {
   listeners.add(fn);
@@ -181,7 +183,7 @@ async function tick(kind) {
 /** Loads the markets, config and scanner once, then keeps everything fresh. Safe to call more than once. */
 export function start() {
   booted ??= (async () => {
-    wallet.onActionDone(() => { void refreshAccount(); });
+    wallet.onActionDone(() => { void refreshAccount(); void loadCounter().then(emit); void refreshLp(); });
     let lastAddress = wallet.state.address;
     wallet.subscribe((s) => {
       if (s.address !== lastAddress) {
@@ -222,6 +224,56 @@ export function stop() {
 }
 
 export const refreshAccount = () => tick('account');
+
+// ---------------------------------------------------------------- the Counter as a liquidity provider sees it
+
+/**
+ * Reads the wallet's unsettled Counter requests (the API has no route for them: they come from the vault contract) and whether
+ * deposits are paused. Called while the Counter dialog is open and after every wallet action.
+ */
+export async function refreshLp() {
+  const address = wallet.state.address;
+  const client = wallet.publicClient();
+  const vault = contracts()?.vault;
+  if (!address || !client || !vault) {
+    data.lp = { pending: [], paused: false, at: 0 };
+    return emit();
+  }
+  try {
+    const [next, paused] = await Promise.all([
+      client.readContract({ address: vault, abi: vaultAbi, functionName: 'nextRequestId' }),
+      client.readContract({ address: vault, abi: vaultAbi, functionName: 'depositsPaused' }),
+    ]);
+    const pending = await pendingRequests(client, vault, address, next);
+    if (wallet.state.address === address) data.lp = { pending, paused, at: Date.now() };
+  } catch {
+    /* keep the last good list: a failed read must not make a pending request disappear */
+  }
+  emit();
+}
+
+/** The connected wallet's place in the Counter: shares and their value, USDC it could deposit, and what is still pending. */
+export function lp() {
+  const s = data.account;
+  const c = data.counter;
+  return {
+    connected: wallet.state.isConnected,
+    address: wallet.state.address ?? null,
+    loaded: Boolean(s),
+    shares: big(s?.vaultShares ?? 0),
+    sharesValue: big(s?.vaultSharesValueUsdc ?? 0),
+    walletUsdc: big(s?.usdcBalance ?? 0),
+    allowance: big(s?.usdcAllowanceVault ?? 0),
+    npsE18: big(c?.navPerShareE18 ?? 0),
+    nav: big(c?.navUsdc ?? 0),
+    freeCash: big(c?.freeCashUsdc ?? 0),
+    deleveraging: Boolean(c?.deleveraging),
+    oldestWithdrawAgeSec: Number(big(c?.oldestPendingWithdrawAgeSec ?? 0)),
+    paused: data.lp.paused,
+    pending: data.lp.pending,
+    pendingAt: data.lp.at,
+  };
+}
 export const refreshMarkets = () => tick('markets');
 
 // ---------------------------------------------------------------- the account, shaped for the screens

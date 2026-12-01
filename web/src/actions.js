@@ -1,6 +1,6 @@
 import * as live from './live.js';
 import { ENTRY_SLIPPAGE_BPS, canGoGasless, entryOrder, marketCloseOrder, marketOrder, newNonce, protectionOrder } from './orders.js';
-import { cancelOrderFully, claimPayout, closeAtMarkTx, closeTrade, depositCollateral, gaslessOrder, openTrade, placeOrder, withdrawCollateral } from './trade.js';
+import { cancelOrderFully, claimPayout, closeAtMarkTx, closeTrade, counterDeposit, counterWithdraw, depositCollateral, gaslessOrder, openTrade, placeOrder, settleCounter, withdrawCollateral } from './trade.js';
 import { big, parseE18 } from './units.js';
 import * as wallet from './wallet.js';
 
@@ -101,6 +101,12 @@ export const claim = (id) => run((ctx) => claimPayout(ctx, id));
 
 /** The permissionless exit at the on-chain mark: no quote, no keeper. Offered when a normal close cannot go through. */
 export const closeAtMark = ({ position, sizeBps }) => run((ctx) => closeAtMarkTx(ctx, { marketId: position.marketId, sizeBps }));
+
+// The Counter (the liquidity pool): provide USDC (approve the vault, then request a deposit), ask for it back (a withdrawal request, paid
+// from free cash), or settle what is pending.
+export const lpDeposit = (assetsUsdc) => run((ctx) => counterDeposit(ctx, assetsUsdc));
+export const lpWithdraw = (shares) => run((ctx) => counterWithdraw(ctx, shares));
+export const lpSettle = () => run((ctx) => settleCounter(ctx));
 
 export const deposit = (amountUsdc) => run((ctx) => depositCollateral(ctx, amountUsdc));
 export const withdraw = (amountUsdc) => run((ctx) => withdrawCollateral(ctx, amountUsdc));

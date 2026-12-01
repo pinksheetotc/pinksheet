@@ -4,7 +4,7 @@ Features of the old `web/` terminal that the new PinkSheetsOTC design has no scr
 
 | Feature | Old code | Backend it uses |
 | --- | --- | --- |
-| Counter LP: deposit, withdraw, share value, NAV history, APR | `terminal/Views.jsx`, `Dialogs.jsx`, `live/trade.js` `counterDeposit` `counterWithdraw` | `/v1/counter`, `/v1/counter/history`, `/v1/ledger`, `CounterVault` |
+| Counter NAV history chart and APR (the deposit and withdraw screen itself is built, see below) | `terminal/Views.jsx` | `/v1/counter/history`, `/v1/ledger` |
 | Bell options (quote, buy, positions) | `terminal/BellOptions.jsx`, `live/orders.js` `bellQuoteTypes` | `/v1/bell/status`, `BellOptionsBook` |
 | Referrals (bind referrer, rebate view) | `terminal/Referrals.jsx`, `live/trade.js` `bindReferrer` | `Exchange.setReferrer` |
 | TWAP orders | `live/twap.js`, `terminal/Ticket.jsx` | `/v1/orders` (kind 4 slices) |
@@ -23,4 +23,4 @@ Features of the old `web/` terminal that the new PinkSheetsOTC design has no scr
 | PWA install and service worker | `PwaInstallPrompt.jsx` | none |
 | Docs page, public feed page | `Docs.jsx`, `Feed.jsx` | `/v1/feed` |
 
-Done since this list was written: payout claims (a Claim button under the account strip, see `API-CONTRACT.md`).
+Done since this list was written: payout claims (a Claim button under the account strip) and Counter liquidity (the "Provide liquidity" button in the Counter strip opens the Counter dialog on its Pool tab: deposit, withdraw, share balance and value, pending requests, a button to settle them). Both are described in `API-CONTRACT.md`.

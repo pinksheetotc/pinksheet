@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/dashboard.css" />
     <link rel="stylesheet" href="/theme.css" />
     <link rel="stylesheet" href="/desk-finish.css" />
+    <link rel="stylesheet" href="/perp-context.css" />
     <link rel="stylesheet" href="/live.css" />
     <script type="module" src="/house-book.js"></script>
     <script type="module" src="/dashboard.js"></script>
@@ -34,6 +35,7 @@
         <button type="button" class="source-button" id="data-status">
           <i class="dot"></i> Live data
         </button>
+        <button type="button" class="minor-button wallet-button" id="wallet-button">Connect wallet</button>
         <button type="button" data-theme-toggle aria-label="Dark mode" aria-pressed="false"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.3 15.3A8.4 8.4 0 0 1 8.7 4.7 8.5 8.5 0 1 0 19.3 15.3Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.7"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg></button>
       </div>
     </header>
@@ -87,6 +89,7 @@
             <dd id="listing-rule">—</dd>
           </dl>
           <button type="button" class="minor-button" id="open-house">Explore rules ↗</button>
+          <button type="button" class="minor-button" id="open-lp">Provide liquidity</button>
         </aside>
         <section class="desk-panel" aria-labelledby="list-heading">
         <div class="desk-heading">
@@ -255,6 +258,45 @@
           <div><dt>Share price</dt><dd id="book-share">—</dd></div>
           <div><dt>Withdrawals</dt><dd id="book-state">—</dd></div>
         </dl><p id="cap-basis"></p>
+        <section class="lp-panel" id="lp-panel" aria-labelledby="lp-title">
+          <h3 id="lp-title">Provide liquidity</h3>
+          <p class="lp-intro">The Counter takes the other side of every trade. Fees and trader losses add to its value and trader profits are paid from it, so your share can lose value when traders win overall.</p>
+          <p class="lp-intro" id="lp-intro-state" role="status"></p>
+          <div id="lp-connect" hidden>
+            <p class="lp-intro">Connect a wallet to deposit USDC into the Counter or withdraw from it.</p>
+            <button type="button" class="minor-button" id="lp-connect-button">Connect wallet</button>
+          </div>
+          <div id="lp-account" hidden>
+            <dl class="limit-outputs">
+              <div><dt>Your shares</dt><dd id="lp-shares">—</dd></div>
+              <div><dt>Worth</dt><dd id="lp-value">—</dd></div>
+              <div><dt>USDC in your wallet</dt><dd id="lp-wallet">—</dd></div>
+            </dl>
+            <ul class="rule-list" id="lp-pending" aria-label="Pending requests" hidden></ul>
+            <div class="lp-settle-row"><button type="button" class="minor-button" id="lp-settle" hidden>Settle pending requests</button></div>
+            <form id="lp-form" novalidate>
+              <div class="rule-tabs" role="group" aria-label="Deposit or withdraw">
+                <button type="button" data-lp-mode="deposit" aria-pressed="true">Deposit</button>
+                <button type="button" data-lp-mode="withdraw" aria-pressed="false">Withdraw</button>
+              </div>
+              <div class="lp-amount-row">
+                <label>Amount (USDC)<input id="lp-amount" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" autocomplete="off"></label>
+                <button type="button" class="minor-button" id="lp-max">Max</button>
+              </div>
+              <p class="lp-hint" id="lp-hint" role="status" hidden></p>
+              <button type="submit" class="minor-button lp-primary" id="lp-review-button">Review deposit</button>
+            </form>
+            <div id="lp-review" hidden>
+              <dl class="limit-outputs" id="lp-review-lines"></dl>
+              <p class="lp-hint" id="lp-review-note"></p>
+              <div class="lp-buttons">
+                <button type="button" class="minor-button" id="lp-back">Back</button>
+                <button type="button" class="minor-button lp-primary" id="lp-confirm">Confirm</button>
+              </div>
+            </div>
+            <p class="lp-status" id="lp-status" role="status" hidden></p>
+          </div>
+        </section>
       </section>
       <section id="book-pricing" aria-label="Price sources" hidden>
         <ul class="rule-list">

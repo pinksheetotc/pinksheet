@@ -22,8 +22,11 @@ export const feeRouterAbi = parseAbi([
 
 export const vaultAbi = [...parseAbi([
   'function requestDeposit(uint256 assets) returns (uint256 id)',
-  'function requestDeposit(uint256 assets) returns (uint256 id)',
   'function requestWithdraw(uint256 shares) returns (uint256 id)',
+  'function settle(uint256 maxRequests)',
+  'function nextRequestId() view returns (uint256)',
+  'function depositsPaused() view returns (bool)',
+  'function balanceOf(address account) view returns (uint256)',
   'function optionsBook() view returns (address)',
   'function optionReserveUsdc() view returns (uint256)',
   'function owner() view returns (address)',

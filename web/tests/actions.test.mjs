@@ -265,3 +265,41 @@ test('payouts the PayoutDesk holds are listed from the claims route and claimed 
   assert.deepEqual(calls.sends[0].args, [5n]);
   actions.useRunner(null);
 });
+
+test('providing liquidity approves the vault (not the exchange), then requests the deposit', async () => {
+  const calls = fakeWallet();
+  assert.equal((await actions.lpDeposit(250_000_000n)).ok, true);
+  assert.deepEqual(calls.sends.map((c) => c.functionName), ['approve', 'requestDeposit']);
+  assert.equal(calls.sends[0].address, CONTRACTS.usdc);
+  assert.deepEqual(calls.sends[0].args, [CONTRACTS.vault, 250_000_000n]);
+  assert.equal(calls.sends[1].address, CONTRACTS.vault);
+  assert.deepEqual(calls.sends[1].args, [250_000_000n]);
+  assert.equal(calls.signs.length, 0); // no permit on Elysium USDC
+});
+
+test('a vault allowance that already covers the deposit is not approved again', async () => {
+  const key = `/v1/accounts/${WALLET}/state`;
+  const keep = FIXTURES[key];
+  FIXTURES[key] = { ...keep, usdcAllowanceVault: '999999999999' };
+  const calls = fakeWallet();
+  assert.equal((await actions.lpDeposit(5_000_000n)).ok, true);
+  assert.deepEqual(calls.sends.map((c) => c.functionName), ['requestDeposit']);
+  FIXTURES[key] = keep;
+});
+
+test('a withdrawal request sends the share amount to the vault', async () => {
+  const calls = fakeWallet();
+  assert.equal((await actions.lpWithdraw(40n * 10n ** 9n)).ok, true);
+  assert.deepEqual(calls.sends.map((c) => c.functionName), ['requestWithdraw']);
+  assert.equal(calls.sends[0].address, CONTRACTS.vault);
+  assert.deepEqual(calls.sends[0].args, [40n * 10n ** 9n]);
+});
+
+test('settling pending Counter requests is a permissionless settle call on the vault', async () => {
+  const calls = fakeWallet();
+  assert.equal((await actions.lpSettle()).ok, true);
+  assert.deepEqual(calls.sends.map((c) => c.functionName), ['settle']);
+  assert.equal(calls.sends[0].address, CONTRACTS.vault);
+  assert.deepEqual(calls.sends[0].args, [20n]);
+  actions.useRunner(null);
+});

@@ -50,7 +50,15 @@ Already correct and left alone, confirmed against the source: every request shap
 
 These were left out on purpose (the design has no place for them; they are the list in `DEFERRED.md`) and are not required by the backend changes: `/v1/feed` and `/v1/feed/:symbol` (the markets route already carries the marks), `/v1/markets/:symbol/sources`, `/v1/accounts/:addr/trades` (CSV export and paging), `/v1/leaderboard`, `/v1/counter/history`, `/v1/ledger`, `/v1/catalysts`, `/v1/filings`, `/v1/halts`, `/v1/bell/status`, the Telegram routes and the liquidation-alert routes. The doc's note on CORS (`CORS_ORIGINS` must contain the frontend origin) does not apply while the site calls the API through its own `/api` proxy; it applies only if a build sets `VITE_API_URL` to the API directly.
 
-## Verification
+## Counter liquidity screen
+
+The Counter strip on the dashboard has a "Provide liquidity" button that opens the Counter dialog on its Pool tab (`web/lp-ui.js`, maths in `web/src/lp.js`, wallet flows in `web/src/trade.js`). It exists because the live Counter is empty, so nobody can open a position until someone deposits.
+
+* Deposit: USDC `approve` to the **vault** (not the exchange), then `CounterVault.requestDeposit(assets)`. Elysium USDC has no permit, so no signature is used.
+* Withdraw: `requestWithdraw(shares)`. A partial withdrawal must be worth at least 1 USDC (the vault reverts with `TooSmall`); asking for the whole balance sends every share. A request cannot be cancelled and is paid from free cash.
+* Pending requests are read from the vault (`nextRequestId` and `requests(id)`, the newest 80 ids, through Multicall3), not from the API. Shares have 9 decimals; the share price is `navPerShareE18` from `/v1/counter`.
+* "Settle pending requests" calls the permissionless `settle(20)`. The keeper normally does this; the button is there so a deposit into a flat pool is not stuck.
+
 
 * `bun test` equivalents in `web/` (`node --test`): 109 pass, including `api-contract.test.mjs` (cancel message, order fields, kinds, signing domain, chain and API defaults, `Retry-After`, `ok:false` refusals), on-chain cancel when the API cancels nothing, replacing an exit, the quote close, claims, the chain-mismatch lock, and the empty-Counter blocker.
 * Against the **deployed API** (read-only requests): `/health`, `/v1/config` (chain 99901, exchange `0xb28a…21e6`), `/v1/markets` (12 markets), `/v1/status`, `/v1/scanner`, `/v1/counter`, `/v1/quote/preview` (`ok:false`, `low_confidence`, HTTP 200), `/v1/accounts/:addr`, `/state` and `/claims` for an empty address. The site served by its own server loaded all of it in the browser: live marks, session data, the price-service list, the Counter strip ($0), and the "no liquidity" message on the terminal. No transaction was sent and no order was posted to the deployed API.
@@ -59,4 +67,5 @@ These were left out on purpose (the design has no place for them; they are the l
   * Close 100%: the gasless order was refused (no database), the sheet moved to "Close with a wallet transaction" with a plain explanation, the signed close quote went through (`/v1/quote/close`, then `execute`), and the receipt read "Position closed".
   * Cancel message: against the API's `DELETE /v1/orders/:nonce`, a message signed over `plankton:cancel-order:<nonce>` is refused with 422 "signature does not match the trader", and one signed over `pinksheetsotc:cancel-order:<nonce>` passes the signature check (it then stops at 503 "database is not configured", which this local API has no database for).
   * The claim button stays hidden for an account with no payouts.
+* Counter liquidity screen, on the same local chain: connect, validation messages (no shares, more than the wallet holds, partial withdrawal under 1 USDC), a 500 USDC deposit (approve then `requestDeposit`, shown as pending), settle (499.9775 shares worth 499.99 USDC), a 100 USDC withdrawal request (shares drop to 399.9820, pending row shown), settle again (the 100 USDC reached the wallet and the pending list emptied), and the Max withdrawal review ("everything"). `node --test` in `web/` now passes 123 tests, including `lp.test.mjs` and the LP flow tests in `actions.test.mjs`.
 * Not possible to test against the deployed API: a funded trade, orders, cancels and claims, because they need a funded mainnet wallet and a Counter with liquidity (NAV is 0), and because posting orders to production is not something a test should do.

@@ -76,6 +76,9 @@ export function start() {
   return started;
 }
 
+/** The public client for the exchange's chain (reads and receipts), or null before the wallet module has started. */
+export const publicClient = () => (config ? getPublicClient(config, { chainId: CHAIN_ID }) : null);
+
 export async function connectWith(connector) {
   await start();
   await connect(config, { connector, chainId: CHAIN_ID });

@@ -4,6 +4,7 @@ export * as actions from './actions.js';
 export * as live from './live.js';
 export * as wallet from './wallet.js';
 export * as units from './units.js';
+export * as lp from './lp.js';
 export { friendlyError, isUserRejection } from './errors.js';
 export { apiGet } from './api.js';
 export { protectionProblem } from './orders.js';
