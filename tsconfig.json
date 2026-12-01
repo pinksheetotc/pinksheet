@@ -1,10 +1,41 @@
 {
   "compilerOptions": {
-    "target": "ESNext", "jsx": "preserve", "module": "ESNext", "moduleResolution": "Bundler",
-    "lib": ["DOM", "DOM.Iterable", "ESNext"], "types": ["node"], "strict": true,
-    "noEmit": true, "skipLibCheck": true, "esModuleInterop": true, "resolveJsonModule": true,
-    "plugins": [{ "name": "next" }]
+    "target": "ESNext",
+    "jsx": "preserve",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": [
+      "DOM",
+      "DOM.Iterable",
+      "ESNext"
+    ],
+    "types": [
+      "node"
+    ],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "allowJs": true,
+    "incremental": true,
+    "isolatedModules": true
   },
-  "include": ["next-env.d.ts", ".next/types/**/*.ts", "app/**/*.ts", "app/**/*.tsx", "lib/**/*.ts"],
-  "exclude": ["node_modules", "backend", "contracts"]
+  "include": [
+    "next-env.d.ts",
+    ".next/types/**/*.ts",
+    "app/**/*.ts",
+    "app/**/*.tsx",
+    "lib/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "backend",
+    "contracts"
+  ]
 }

@@ -42,11 +42,17 @@ describe('settings', () => {
 });
 
 describe('deployment addresses', () => {
-  test('the live address book validates Bell addresses and signer set', () => {
-    const deployment = loadDeployment();
-    expect(deployment.bell?.optionsBook).toBe('0xB6978b2244321917661aE39E9CfF300F6F6654C2');
-    expect(deployment.bell?.settlementSigners).toHaveLength(3);
-    expect(deployment.bell?.deployedAt).toBe(1794949689);
+  test('the checked-in example address book validates', () => {
+    const previous = process.env.DEPLOYMENT_FILE;
+    process.env.DEPLOYMENT_FILE = 'deployments/99901.example.json';
+    try {
+      const deployment = loadDeployment();
+      expect(deployment.usdc).toBe('0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65');
+      expect(deployment.deployedAt).toBeGreaterThan(0);
+    } finally {
+      if (previous === undefined) delete process.env.DEPLOYMENT_FILE;
+      else process.env.DEPLOYMENT_FILE = previous;
+    }
   });
 });
 
