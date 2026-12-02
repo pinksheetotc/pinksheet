@@ -27,3 +27,7 @@ exclude_lints = ["block-timestamp", "unsafe-typecast", "reentrancy-events", "req
 [rpc_endpoints]
 elysium = "https://rpc.elysium.kinetiq.xyz"
 robinhood_source = "https://rpc.mainnet.chain.robinhood.com"
+
+[invariant]
+runs = 1000
+depth = 100

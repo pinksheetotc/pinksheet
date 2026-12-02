@@ -2,7 +2,7 @@
 
 PinkSheetsOTC is an Elysium application for trading perpetual contracts that reference selected small-cap and micro-cap equities. Positions use USDC collateral and settle on-chain. A contract position does not represent ownership of shares, dividends, or voting rights.
 
-The public site includes Market Watch, the perpetual terminal, Counter liquidity, a whitepaper, and a product roadmap. Robinhood Chain supplies read-only market references; trading, collateral, and settlement run on Elysium.
+The public site includes Market Watch, the perpetual terminal, Counter deposit/withdraw screens, a whitepaper, and a product roadmap. The V1 contracts are deployed on Elysium, but Counter NAV is currently zero, so new positions cannot open until the Counter is funded and the pilot is ready. Robinhood Chain supplies read-only market references; trading, collateral, and settlement run on Elysium.
 
 ## Network
 

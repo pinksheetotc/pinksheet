@@ -203,7 +203,7 @@ app.use('*', async (c, next) => {
   return next();
 });
 
-app.get('/health', (c) => c.json({ ok: true, rung }));
+app.get('/health', (c) => c.json({ ok: true, rung, buildSha: env.BUILD_SHA ?? null }));
 
 const ADMIN_SESSION_MS = 12 * 60 * 60 * 1_000;
 const adminSignature = (expires: string) => createHmac('sha256', env.ADMIN_PASSWORD ?? '').update(`pinksheets-admin:${expires}`).digest('hex');

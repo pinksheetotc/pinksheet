@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  /** Public source revision reported by /health for deployment linkage. */
+  BUILD_SHA: z.string().regex(/^[0-9a-fA-F]{40}$/).optional(),
   DATABASE_URL: z.string().optional(),
   RPC_URLS: z.string().default('https://rpc.elysium.kinetiq.xyz'),
   /** Read-only source-chain RPC for Robinhood Chain feeds, never used to send Pinksheets transactions. */

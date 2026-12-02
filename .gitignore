@@ -19,6 +19,7 @@ backend/config/market-data.live.json
 .DS_Store
 *.pem
 .vercel
+.audit/
 
 # Local frontend handoff; intentionally not committed
 /docs/frontend-api.md

@@ -10,6 +10,7 @@ describe('settings', () => {
     expect(env.API_PORT).toBe(8787);
     expect(env.STOCK_TOKEN_WINDOW_TZ).toBe('Europe/Berlin');
     expect(env.NODE_ENV).toBe('development');
+    expect(env.BUILD_SHA).toBeUndefined();
   });
 
   test('a blank NAME= line in .env means "not set", not an invalid empty value', () => {
@@ -22,6 +23,12 @@ describe('settings', () => {
     expect(() => loadEnv({ SIGNER_ROLE: 'boss' })).toThrow(/SIGNER_ROLE/);
     expect(() => loadEnv({ SIGNER_PRIVATE_KEY: '0x123' })).toThrow(/SIGNER_PRIVATE_KEY/);
     expect(() => loadEnv({ SIGNER_AUTH_TOKEN: 'short' })).toThrow(/SIGNER_AUTH_TOKEN/);
+    expect(() => loadEnv({ BUILD_SHA: 'main' })).toThrow(/BUILD_SHA/);
+  });
+
+  test('deployment build SHA is exposed as a validated 40-character commit', () => {
+    const sha = 'e2f3987b516840e1fa9a5c10479eb86d741c08fa';
+    expect(loadEnv({ BUILD_SHA: sha }).BUILD_SHA).toBe(sha);
   });
 
   test('several RPC URLs are split and trimmed', () => {
