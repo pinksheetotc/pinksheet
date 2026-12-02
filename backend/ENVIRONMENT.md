@@ -12,7 +12,7 @@ Keep environment values in the file for the component that reads them:
 
 ## Backend runtime
 
-Set `BUILD_SHA` in the backend deployment environment to the full 40-character commit SHA used to build the release. The public API `/health` response includes it as `buildSha`; CI sets it to `github.sha` for its job environment. A missing setting is reported as `null`, never guessed from a dirty runtime.
+The public API `/health` response includes the release SHA as `buildSha`. `BUILD_SHA` takes precedence; when it is unset on Render, the API uses Render's `RENDER_GIT_COMMIT`. CI sets `BUILD_SHA` to `github.sha`. Invalid or unavailable values are reported as `null`.
 
 `DATABASE_URL` is the complete PostgreSQL connection URL, including its username and password. There is no separate `DATABASE_PASSWORD` setting. Leave `RPC_URLS` and `RH_RPC_URLS` blank to use the default Elysium transaction RPC and Robinhood read-only RPC.
 
