@@ -36,30 +36,12 @@
     "Per-market loss budget":["—","Allocation","—"],"Capped net exposure":["—","Pool limit","—"],
     "Off-session risk rules":["—","Tighter caps","—"],"Corporate-action handling":["—","Rescale","Review flags"]
   };
-  const observations=["20 sessions","Market-specific","See listing rules","2"], labels=["Eligibility grace period","Market-data rule","Price history review","Product phases"];
+  const observations=["Perpetuals","Unfunded","Not open","Planned"], labels=["V1 scope","Counter status","Trading status","V2 OTC pools"];
   const text=(el,value)=>{if(el && el.textContent!==value)el.textContent=value};
   function statusCopy() {
-    const replacements=new Map([
-      ["Counter liquidity live","Counter opening status"],
-      ["Counter liquidity · Live","Counter liquidity · Awaiting first deposit"],
-      ["V1 live on Elysium. Counter liquidity and current markets are available now.","V1 contracts are deployed on Elysium. Counter NAV is $0; trading opens after the first deposit and operational checks."],
-      ["Counter liquidity supports trading, with capacity based on available NAV and market limits.","Counter NAV is currently $0. New positions cannot open until the Counter is funded."],
-      ["The risk desk will calibrate the proposed limits against historical prices before launch. Figures here are illustrative.","Risk parameters follow deployed contract settings. V1 trading remains closed until the Counter is funded."],
-      ["The risk desk will calibrate the proposed limits against historical prices","Risk parameters follow deployed contract settings."],
-      ["before launch. Figures here are illustrative.","V1 trading remains closed until the Counter is funded."],
-      ["OTCQX or OTCQB tier","V2 OTCQX / OTCQB pools · Planned"],
-      ["Minimum clean sessions","Price-history requirement"],
-      ["Consecutive failures to wind-down","Wind-down response"],
-      ["Failures to wind-down","Wind-down response"],
-      ["Eligible OTC tiers","V2 OTC pool scope · Planned"],
-      ["OTC tiers in scope","V2 OTC pool scope · Planned"]
-    ]);
-    for(const el of main.querySelectorAll("p,h1,h2,h3,h4,h5,h6,span")){
-      const value=el.textContent.trim(), replacement=replacements.get(value);
-      if(replacement)text(el,replacement);
-    }
     const metricValues=new Map([
-      ["Counter opening status","Counter opening status","Pending funding"],
+      ["Counter opening status","Counter opening status","Awaiting first deposit"],
+      ["Counter awaiting first deposit","Counter awaiting first deposit","Awaiting first deposit"],
       ["V2 OTC pool scope · Planned","V2 OTC pool scope · Planned","Planned"],
       ["Price-history requirement","Price-history requirement","See listing rules"],
       ["Wind-down response","Wind-down response","Reduce-only on failed check"]
