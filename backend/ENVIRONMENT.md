@@ -14,7 +14,7 @@ Keep environment values in the file for the component that reads them:
 
 The public API `/health` response includes the release SHA as `buildSha`. `BUILD_SHA` takes precedence; when it is unset on Render, the API uses Render's `RENDER_GIT_COMMIT`. CI sets `BUILD_SHA` to `github.sha`. Invalid or unavailable values are reported as `null`.
 
-`DATABASE_URL` is the complete PostgreSQL connection URL, including its username and password. There is no separate `DATABASE_PASSWORD` setting. Leave `RPC_URLS` and `RH_RPC_URLS` blank to use the default Elysium transaction RPC and Robinhood read-only RPC.
+`DATABASE_URL` is the complete PostgreSQL connection URL, including its username and password. There is no separate `DATABASE_PASSWORD` setting. Leave `RPC_URLS` and `RH_RPC_URLS` blank to use the default Elysium transaction RPC and Robinhood read-only RPC. Any RPCs supplied in `RPC_URLS` are tried first; the Kinetiq Elysium RPC is automatically appended as a fallback so a provider quota or outage does not take down chain reads and service transactions.
 
 `ROLES` selects the processes started by `bun run start:roles`. For the full backend, after all keys and infrastructure are ready, use:
 

@@ -33,7 +33,7 @@ export function setupLp(dialog) {
   function problem(state) {
     const value = parsed();
     return mode === "deposit"
-      ? lp.depositProblem({ amount: value, walletUsdc: state.walletUsdc, paused: state.paused })
+      ? (!state.loaded ? "Wallet balance is still loading. Try again shortly." : lp.depositProblem({ amount: value, walletUsdc: state.walletUsdc, paused: state.paused }))
       : lp.withdrawProblem({ amount: value, shares: state.shares, npsE18: state.npsE18 });
   }
 

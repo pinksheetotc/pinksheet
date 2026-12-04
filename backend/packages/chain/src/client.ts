@@ -2,15 +2,20 @@ import { createPublicClient, createWalletClient, fallback, http, nonceManager } 
 import { privateKeyToAccount } from 'viem/accounts';
 import { elysiumChain, robinhoodSourceChain } from './chain.ts';
 
+// Keep an independent public endpoint after any configured providers. A configured provider can
+// reject requests when its quota expires; that must not take the dashboard and wallet reads down.
+const ELYSIUM_PUBLIC_RPC = 'https://rpc.elysium.kinetiq.xyz';
+const withElysiumFallback = (urls: string[]) => [...new Set([...urls, ELYSIUM_PUBLIC_RPC])];
+
 /**
  * Read client over an ordered list of RPC URLs (paid provider first, public RPC last).
  * Calls to multicall3 are batched automatically.
  */
 export function createChainClient(rpcUrls: string[]) {
-  const transports = rpcUrls.map((url) => http(url, { timeout: 10_000, retryCount: 1 }));
+  const transports = withElysiumFallback(rpcUrls).map((url) => http(url, { timeout: 10_000, retryCount: 1 }));
   return createPublicClient({
     chain: elysiumChain,
-    transport: transports.length === 1 ? transports[0]! : fallback(transports, { rank: false, retryCount: 1 }),
+    transport: fallback(transports, { rank: false, retryCount: 1 }),
     batch: { multicall: true },
   });
 }
@@ -59,11 +64,11 @@ export async function chainTimeSec(client: ChainClient): Promise<bigint> {
 /** Write client for a service wallet (publisher, keeper). Uses viem's local nonce manager so back-to-back sends do not collide. */
 export function createChainWallet(rpcUrls: string[], privateKey: `0x${string}`) {
   const account = privateKeyToAccount(privateKey, { nonceManager });
-  const transports = rpcUrls.map((url) => http(url, { timeout: 10_000, retryCount: 1 }));
+  const transports = withElysiumFallback(rpcUrls).map((url) => http(url, { timeout: 10_000, retryCount: 1 }));
   const wallet = createWalletClient({
     account,
     chain: elysiumChain,
-    transport: transports.length === 1 ? transports[0]! : fallback(transports, { rank: false, retryCount: 1 }),
+    transport: fallback(transports, { rank: false, retryCount: 1 }),
   });
   return { account, wallet };
 }
